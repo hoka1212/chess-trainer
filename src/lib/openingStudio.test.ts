@@ -5,20 +5,70 @@ import { describe, expect, it } from 'vitest'
 import { OPENING_PLANS, MODEL_STOPS } from '../data/openingPlans'
 import { BUILT_IN_COURSES } from '../data/courses'
 import { STRATEGY } from '../data/strategy'
+import { openingPuzzleDrill, type OpeningPuzzle } from './openingTactics'
 import {
   boardFrom,
   branchesFor,
   courseGraph,
+  repertoireKey,
   type Continuations,
+  type DatabasePosition,
   type ModelGame,
   type NamedCatalog,
 } from './openingStudio'
-import { compileCourse, positionKey } from './courses'
+import { compileCourse, positionKey, sideToColor } from './courses'
 import { schedulePersonal, type PersonalPosition } from './personalPractice'
+import { coveragePositions, coverageReplies } from './repertoireCoverage'
 
 function load<T>(name: string): T {
   return JSON.parse(readFileSync(new URL(`../../public/opening-library/${name}.json`, import.meta.url), 'utf8'))
 }
+
+describe('opening practice extensions', () => {
+  it('ships legal tactical positions for the side taught by every course', () => {
+    const catalogue = load<Record<string, OpeningPuzzle[]>>('tactics')
+    expect(Object.keys(catalogue).sort()).toEqual(BUILT_IN_COURSES.map(({ id }) => id).sort())
+    for (const course of BUILT_IN_COURSES) {
+      const pack = catalogue[course.id]
+      expect(pack.length, course.id).toBeGreaterThan(0)
+      expect(new Set(pack.map(({ fen }) => positionKey(fen))).size, course.id).toBe(pack.length)
+      for (const puzzle of pack) {
+        const board = new Chess(puzzle.fen)
+        expect(board.turn(), puzzle.id).toBe(sideToColor(course.side))
+        const drill = openingPuzzleDrill(puzzle)
+        expect(drill.line.length, puzzle.id).toBeGreaterThan(0)
+        for (const san of drill.line) expect(() => board.move(san), `${puzzle.id} ${san}`).not.toThrow()
+      }
+    }
+  })
+
+  it('ranks legal replies and counts a saved answer after a transposition', () => {
+    const course = compileCourse(BUILT_IN_COURSES.find(({ id }) => id === 'london')!)
+    const moves = ['d2d4', 'd7d5', 'c1f4']
+    const alternate = boardFrom(['d2d4', 'g8f6', 'c1f4', 'd7d5'])
+    const saved = { [repertoireKey(course.id, alternate.fen())]: 'e2e3' }
+    const data: DatabasePosition = {
+      white: 50,
+      black: 30,
+      draws: 20,
+      moves: [
+        { uci: 'e7e6', san: 'e6', white: 1, black: 0, draws: 1 },
+        { uci: 'c7c5', san: 'c5', white: 20, black: 10, draws: 5 },
+        { uci: 'g8f6', san: 'Nf6', white: 24, black: 15, draws: 11 },
+        { uci: 'f4f5', san: 'Bf5', white: 25, black: 20, draws: 15 },
+      ],
+    }
+    const positions = coveragePositions(course, moves, saved, {})
+    expect(positions[0].moves).toEqual(moves)
+    expect(positions.length).toBeLessThanOrEqual(7)
+    expect(new Set(positions.map(({ key }) => key)).size).toBe(positions.length)
+    expect(positions.every((position) => boardFrom(position.moves).turn() === 'b')).toBe(true)
+    expect(coverageReplies(course, positions[0], data, saved)).toEqual([
+      { uci: 'g8f6', san: 'Nf6', count: 50, share: 0.5, covered: true },
+      { uci: 'c7c5', san: 'c5', count: 35, share: 0.35, covered: false },
+    ])
+  })
+})
 
 describe('opening library', () => {
   for (const definition of BUILT_IN_COURSES) {

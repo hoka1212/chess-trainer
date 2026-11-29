@@ -2,6 +2,7 @@ import { Chess, type Move } from 'chess.js'
 import {
   ArrowLeft,
   Bookmark,
+  BookmarkCheck,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -13,10 +14,13 @@ import {
   ScanLine,
   Sparkles,
   Swords,
+  Target,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
+import { OpeningTactics } from '../components/OpeningTactics'
+import { RepertoireCoverage } from '../components/RepertoireCoverage'
 import { ConfirmButton } from '../components/ui'
 import { useCourse } from '../data'
 import { MODEL_STOPS, OPENING_PLANS } from '../data/openingPlans'
@@ -49,13 +53,16 @@ import { describeMoment } from '../lib/review'
 import { useStore } from '../lib/storage'
 import { botGameStore } from '../store'
 
-type Tab = 'moves' | 'plans' | 'games' | 'practice'
+type Tab = 'moves' | 'plans' | 'games' | 'practice' | 'coverage' | 'tactics'
 const TABS: { id: Tab; name: string; icon: typeof GitBranch }[] = [
   { id: 'moves', name: 'Варианты', icon: GitBranch },
   { id: 'plans', name: 'Планы', icon: BookOpen },
   { id: 'games', name: 'Партии', icon: Library },
   { id: 'practice', name: 'Тренировка', icon: Swords },
+  { id: 'coverage', name: 'Пробелы', icon: BookmarkCheck },
+  { id: 'tactics', name: 'Задачи', icon: Target },
 ]
+const ReplayBoard3D = lazy(() => import('../visual/ReplayBoard3D'))
 const count = (move: { white: number; draws: number; black: number }) => move.white + move.draws + move.black
 const notation = (move: string) => ruSan(move)
 function focusOpeningSection(id: 'opening-board-top' | 'opening-next-move', scroll = true) {
@@ -181,6 +188,10 @@ function Studio({ course }: { course: Course }) {
     go(next)
     chooseTab('moves')
   }
+  const trainVariation = (next: string[]) => {
+    chooseTab('practice')
+    setPracticeSeed(next)
+  }
   const setFavourite = () =>
     openingStudioStore.set((state) => ({
       ...state,
@@ -241,13 +252,7 @@ function Studio({ course }: { course: Course }) {
             </button>
             <div className="work-toolbar">
               <PositionGameButton board={board} path={path} course={course} />
-              <button
-                className="work-button outline"
-                onClick={() => {
-                  chooseTab('practice')
-                  setPracticeSeed(path)
-                }}
-              >
+              <button className="work-button outline" onClick={() => trainVariation(path)}>
                 Тренировать отсюда
               </button>
               <button className="work-link" onClick={() => go(seed)}>
@@ -339,6 +344,10 @@ function Studio({ course }: { course: Course }) {
           initial={practiceSeed ?? seed}
         />
       )}
+      {tab === 'coverage' && (
+        <RepertoireCoverage course={course} path={path} onOpen={openVariation} onTrain={trainVariation} />
+      )}
+      {tab === 'tactics' && <OpeningTactics course={course} />}
     </div>
   )
 }
@@ -590,7 +599,11 @@ function MoveChoices({
             {last ? `После ${moveLabel(path.length - 1, last.san)}` : 'Начальная позиция'}
             {!board.isGameOver() && (board.turn() === 'w' ? ' · ход белых' : ' · ход чёрных')}
           </p>
-          {live?.opening && <p>{live.opening.eco} · {live.opening.name}</p>}
+          {live?.opening && (
+            <p>
+              {live.opening.eco} · {live.opening.name}
+            </p>
+          )}
         </div>
         <GitBranch size={23} />
         <button
@@ -962,6 +975,19 @@ function ModelBoard({
   const [ply, setPly] = useState(checkpoints[0]?.ply ?? 0)
   const [answer, setAnswer] = useState<string>()
   const [reveal, setReveal] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === '3d' ? '3d' : '2d'
+  const setView = (next: '2d' | '3d') => {
+    setParams(
+      (current) => {
+        const updated = new URLSearchParams(current)
+        if (next === '3d') updated.set('view', '3d')
+        else updated.delete('view')
+        return updated
+      },
+      { replace: true },
+    )
+  }
   const stop = checkpoints.find((point) => point.ply === ply)
   const path = game.moves.slice(0, ply)
   const board = boardFrom(path)
@@ -970,26 +996,49 @@ function ModelBoard({
     setAnswer(undefined)
     setReveal(false)
   }
+  const flatBoard = (
+    <StudyBoard
+      board={board}
+      orientation={course.side}
+      label="Доска образцовой партии"
+      onMove={
+        stop && !reveal
+          ? (move) => {
+              try {
+                setAnswer(new Chess(board.fen()).move(toUci(move)).san)
+              } catch {
+                /* only legal attempts count */
+              }
+              return false
+            }
+          : undefined
+      }
+    />
+  )
   return (
     <div className="work-split opening-split">
       <div>
-        <StudyBoard
-          board={board}
-          orientation={course.side}
-          label="Доска образцовой партии"
-          onMove={
-            stop && !reveal
-              ? (move) => {
-                  try {
-                    setAnswer(new Chess(board.fen()).move(toUci(move)).san)
-                  } catch {
-                    /* only legal attempts count */
-                  }
-                  return false
-                }
-              : undefined
-          }
-        />
+        <div className="work-toolbar model-view-options" role="group" aria-label="Вид доски">
+          <button className="work-button small outline" aria-pressed={view === '2d'} onClick={() => setView('2d')}>
+            2D
+          </button>
+          <button className="work-button small outline" aria-pressed={view === '3d'} onClick={() => setView('3d')}>
+            3D
+          </button>
+        </div>
+        {view === '3d' ? (
+          <Suspense
+            fallback={
+              <p className="work-tip" role="status">
+                Загружаем объёмную доску…
+              </p>
+            }
+          >
+            <ReplayBoard3D board={board} orientation={course.side} />
+          </Suspense>
+        ) : (
+          flatBoard
+        )}
         <MoveTimeline history={allHistory} ply={ply} onSeek={seek} />
       </div>
       <div className="work-panel model-position">
@@ -1009,6 +1058,11 @@ function ModelBoard({
         {stop ? (
           <>
             <h3>{stop.question}</h3>
+            {view === '3d' && !reveal && (
+              <button className="work-link" onClick={() => setView('2d')}>
+                Предложить ход на 2D-доске
+              </button>
+            )}
             {answer && (
               <p role="status" className="work-tip">
                 Ваш вариант — {notation(answer)}.

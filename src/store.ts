@@ -5,6 +5,7 @@ import { createStore, dayKey, withDefaults } from './lib/storage'
 import { learningStore } from './lib/learning'
 import { endingStore } from './lib/endgames'
 import { openingStudioStore } from './lib/openingStudio'
+import { openingTacticsStore } from './lib/openingTactics'
 import { personalStore, strategyStore } from './lib/personalPractice'
 
 // ---------- Настройки ----------
@@ -255,6 +256,7 @@ export const ALL_STORES = [
   learningStore,
   endingStore,
   openingStudioStore,
+  openingTacticsStore,
   personalStore,
   strategyStore,
 ]
