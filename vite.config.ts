@@ -8,14 +8,6 @@ export default defineConfig({
   // Relative base supports local previews and /chess-trainer/ on GitHub Pages.
   base: './',
   plugins: [react(), tailwindcss()],
-  build: {
-    rolldownOptions: {
-      output: {
-        // Библиотеки отдельно от кода приложения — лучше кэшируются.
-        advancedChunks: { groups: [{ name: 'vendor', test: /node_modules/ }] },
-      },
-    },
-  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

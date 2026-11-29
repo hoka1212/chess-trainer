@@ -1,5 +1,16 @@
-import { ArrowRight, BookOpen, Brain, GitBranch, Play, ScanSearch, Target } from 'lucide-react'
-import { useState } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  Brain,
+  ChessBishop,
+  ChessKnight,
+  ChessPawn,
+  GitBranch,
+  Play,
+  ScanSearch,
+  Target,
+} from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router'
 import { LESSONS } from '../data/academy'
 import { useCourses } from '../data'
@@ -9,10 +20,16 @@ import { personalStore } from '../lib/personalPractice'
 import { useStore } from '../lib/storage'
 
 const FEATURED = [
-  { id: 'italian', symbol: '♗', tag: 'За белых', idea: 'Развитие фигур, спокойный центр и подготовка d4.' },
-  { id: 'london', symbol: '♙', tag: 'За белых', idea: 'Устойчивая расстановка и ответы на давление по центру.' },
-  { id: 'kings-indian', symbol: '♞', tag: 'За чёрных', idea: 'Контратака в закрытом центре и игра на разных флангах.' },
+  { id: 'italian', icon: ChessBishop, tag: 'За белых', idea: 'Развитие фигур, спокойный центр и подготовка d4.' },
+  { id: 'london', icon: ChessPawn, tag: 'За белых', idea: 'Устойчивая расстановка и ответы на давление по центру.' },
+  {
+    id: 'kings-indian',
+    icon: ChessKnight,
+    tag: 'За чёрных',
+    idea: 'Контратака в закрытом центре и игра на разных флангах.',
+  },
 ]
+const HeroEffects = lazy(() => import('../visual/HeroEffects'))
 
 export function DashboardPage() {
   const data = useStore(learningStore)
@@ -32,33 +49,34 @@ export function DashboardPage() {
     <div className="work-page home-work">
       <section className="home-hero">
         <div className="home-hero-copy">
-          <p className="work-kicker">Шахматная школа</p>
           <h1>
-            Понимайте,
-            <br />
-            зачем ходите<span>.</span>
+            Дебюты и<br />
+            игра с ботом<span>.</span>
           </h1>
-          <p>
-            Разбирайте дебюты до миттельшпиля, находите планы и проверяйте их за доской. Для тех, кто уже знает правила
-            игры.
-          </p>
+          <p>Разбирайте ответы соперника, тренируйте позиции и возвращайтесь к своим ошибкам после партии.</p>
           <div className="work-toolbar">
             <Link className="work-button" to="/openings">
               Изучать дебюты <ArrowRight size={18} />
             </Link>
-            <Link className="work-button outline" to={`/learn/${next.id}`}>
-              {completed ? 'Продолжить обучение' : 'Начать первый урок'}
+            <Link className="work-button outline" to="/play">
+              <Play size={16} /> Играть с ботом
             </Link>
           </div>
+          <Link className="hero-lesson-link" to={`/learn/${next.id}`}>
+            <BookOpen size={16} /> {completed ? 'Продолжить обучение' : 'Начать первый урок'} <ArrowRight size={15} />
+          </Link>
         </div>
-        <div className="home-hero-picture">
+        <div className="home-hero-picture" aria-hidden="true">
           <img
+            className="hero-knight-fallback"
             alt=""
-            fetchPriority="high"
-            width="1120"
-            height="747"
-            src={import.meta.env.BASE_URL + 'study-chess.webp'}
+            width="512"
+            height="512"
+            src={import.meta.env.BASE_URL + 'studio-knight.svg'}
           />
+          <Suspense fallback={null}>
+            <HeroEffects />
+          </Suspense>
         </div>
       </section>
 
@@ -146,7 +164,7 @@ export function DashboardPage() {
                 >
                   <div className="course-card-top">
                     <span className="feature-piece" aria-hidden="true">
-                      {card.symbol}
+                      <card.icon size={31} strokeWidth={1.45} />
                     </span>
                     <span>{card.tag}</span>
                   </div>

@@ -77,7 +77,7 @@ export function SettingsPage() {
 
       <Card>
         <h2 className="mb-3 font-semibold">Доска</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {(Object.keys(BOARD_THEMES) as BoardTheme[]).map((key) => {
             const t = BOARD_THEMES[key]
             const active = settings.boardTheme === key
@@ -105,6 +105,7 @@ export function SettingsPage() {
             label="Подписи клеток (a–h, 1–8) на доске дебютов"
           />
           <Toggle checked={settings.animations} onChange={(animations) => set({ animations })} label="Анимация ходов" />
+          <Toggle checked={settings.sound} onChange={(sound) => set({ sound })} label="Звуки ходов в партии" />
         </div>
       </Card>
 

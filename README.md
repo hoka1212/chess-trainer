@@ -10,6 +10,9 @@ React + Vite + TypeScript, Tailwind CSS, [chess.js](https://github.com/jhlywa/ch
 
 https://hoka1212.github.io/chess-trainer/
 
+Быстрая проверка доски, звуков и подсветки мата доступна по адресу
+[Проверка доски](https://hoka1212.github.io/chess-trainer/#/play?preview=mate).
+
 Тренажёр перенесён из `hoka1212/Ver`, история изменений сохранена.
 Прогресс из прежней версии доступен в том же браузере: адрес сайта остаётся
 на домене `hoka1212.github.io`, а ключи сохранений не изменены.
@@ -23,6 +26,14 @@ npm run dev        # http://localhost:5173
 npm test           # проверка PGN-парсера и всей базы дебютов
 npm run build      # сборка в dist/ (относительные пути — работает в любой подпапке)
 ```
+
+Эффекты главного экрана собраны из
+[React Three Fiber](https://github.com/pmndrs/react-three-fiber),
+[ShaderGradient](https://github.com/ruucm/shadergradient),
+[liquid-glass-js](https://github.com/eamonliu/vitrio) и
+[Liquid Logo](https://github.com/collidingScopes/liquid-logo/tree/c733c38a043009b873cb9a6062c0defa9c70ee7d).
+Шейдер Liquid Logo адаптирован для сцены проекта. [Лицензия Liquid Logo](public/licenses/liquid-logo.txt).
+Силуэт коня взят из набора фигур react-chessboard.
 
 ## Учебный маршрут
 

@@ -1,4 +1,4 @@
-import { ArrowRight, Bookmark, GitBranch, Plus, Search } from 'lucide-react'
+import { ArrowRight, Bookmark, ChessBishop, ChessKnight, ChessPawn, GitBranch, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCourses } from '../data'
@@ -7,7 +7,7 @@ import { openingStudioStore } from '../lib/openingStudio'
 import { useStore } from '../lib/storage'
 
 const STARTERS = ['italian', 'london', 'kings-indian']
-const SYMBOLS: Record<string, string> = { italian: '♗', london: '♙', 'kings-indian': '♞' }
+const PIECES = { italian: ChessBishop, london: ChessPawn, 'kings-indian': ChessKnight }
 const TABS = [
   { key: '', label: 'Все' },
   { key: 'white', label: 'За белых' },
@@ -150,6 +150,7 @@ export function OpeningsPage() {
 }
 
 function CourseCard({ course, saved, variant }: { course: Course; saved: boolean; variant?: number }) {
+  const Piece = PIECES[course.id as keyof typeof PIECES] ?? ChessKnight
   return (
     <Link
       to={`/openings/${course.id}`}
@@ -162,7 +163,7 @@ function CourseCard({ course, saved, variant }: { course: Course; saved: boolean
           </span>
         ) : (
           <span className="feature-piece" aria-hidden="true">
-            {SYMBOLS[course.id]}
+            <Piece size={31} strokeWidth={1.45} />
           </span>
         )}
         <span>

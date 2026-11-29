@@ -40,8 +40,8 @@ interface ChessBoardProps {
   columnClassName?: string
 }
 
-const LAST_MOVE = 'rgba(255, 214, 10, 0.38)'
-const SELECTED = 'rgba(255, 214, 10, 0.55)'
+const LAST_MOVE = 'rgba(180, 246, 84, 0.47)'
+const SELECTED = 'rgba(213, 255, 136, 0.75)'
 
 function isPromotion(chess: Chess, from: string, to: string): boolean {
   const piece = chess.get(from as Square)
@@ -132,10 +132,15 @@ export function ChessBoard({
         .board()
         .flat()
         .find((p) => p && p.type === 'k' && p.color === turn)
-      if (king)
+      if (king) {
+        const mate = chess.isCheckmate()
         add(king.square, {
-          background: 'radial-gradient(circle, rgba(255,40,40,0.9) 0%, rgba(230,30,30,0.55) 35%, rgba(200,0,0,0) 70%)',
+          background: mate
+            ? 'radial-gradient(circle, #ff9b9b 0%, #e44858 64%, #a71933 100%)'
+            : 'radial-gradient(circle, #ff996a 0%, #ee7147 43%, transparent 83%)',
+          ...(mate ? { boxShadow: 'inset 0 0 0 3px #ffd8df, inset 0 0 0 5px #bd1237' } : {}),
         })
+      }
     }
     if (selected) {
       add(selected, { backgroundColor: SELECTED })

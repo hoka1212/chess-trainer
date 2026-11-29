@@ -9,9 +9,10 @@ import { personalStore, strategyStore } from './lib/personalPractice'
 
 // ---------- Настройки ----------
 
-export type BoardTheme = 'green' | 'brown' | 'blue' | 'gray'
+export type BoardTheme = 'signal' | 'green' | 'brown' | 'blue' | 'gray'
 
 export const BOARD_THEMES: Record<BoardTheme, { name: string; light: string; dark: string }> = {
+  signal: { name: 'Лёд', light: '#b9cccb', dark: '#577477' },
   green: { name: 'Зелёная', light: '#ebecd0', dark: '#739552' },
   brown: { name: 'Коричневая', light: '#f0d9b5', dark: '#b58863' },
   blue: { name: 'Синяя', light: '#dee3e6', dark: '#8ca2ad' },
@@ -23,6 +24,7 @@ export interface Settings {
   /** Подписи a–h / 1–8 на доске в дебютном тренажёре. */
   showNotation: boolean
   animations: boolean
+  sound: boolean
   /** Задержка ответа «компьютера» в мс. */
   opponentDelay: number
   /** Показывать комментарии к ходам во время тренировки. */
@@ -30,9 +32,10 @@ export interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  boardTheme: 'green',
+  boardTheme: 'signal',
   showNotation: true,
   animations: true,
+  sound: true,
   opponentDelay: 450,
   showComments: true,
 }

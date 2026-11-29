@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Arrow } from 'react-chessboard'
+import { useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
+import { GameHistoryBar, GameSoundButton } from '../components/GameControls'
 import { FlagIcon, FlipIcon, LightbulbIcon, PlayIcon, RotateIcon, SettingsIcon, UndoIcon } from '../components/icons'
 import { MoveList, MoveMarkLegend, type MoveMark } from '../components/MoveList'
 import { Badge, Button, ButtonLink, Card, ConfirmButton, PageHeader, Segmented } from '../components/ui'
@@ -9,6 +11,7 @@ import { PRACTICE_HABITS } from '../data/academy'
 import { askBot } from '../engine/client'
 import { BOT_LEVELS, type BotLevel } from '../engine/levels'
 import { buildBook, chooseBookMove, type BookEntry } from '../lib/book'
+import { playChessAudio, unlockChessAudio } from '../lib/chessAudio'
 import {
   BEHAVIOURS,
   botGameInProgress,
@@ -23,6 +26,7 @@ import {
 import { positionKey, sideToColor, type Course } from '../lib/courses'
 import { moveLabel, ruSan } from '../lib/pgn'
 import { useStore } from '../lib/storage'
+import { useGameHistory } from '../lib/useGameHistory'
 import {
   botGameStore,
   botPrefsStore,
@@ -65,13 +69,18 @@ function commitMove(gameId: number, ply: number, uci: string, tag: MoveTag, expe
     }
     return committed
   })
-  if (committed?.result) recordResult(committed)
+  if (committed) {
+    if (settingsStore.get().sound) playChessAudio(committed.moves[ply].san)
+    if (committed.result) recordResult(committed)
+  }
   return committed
 }
 
 export function PlayPage() {
   const game = useStore(botGameStore)
   const [setupOpen, setSetupOpen] = useState(false)
+  const [params] = useSearchParams()
+  if (params.get('preview') === 'mate') return <PlayPreview />
   if (!game || setupOpen) return <PlaySetup canReturn={!!game} onClose={() => setSetupOpen(false)} />
   return (
     <GameView
@@ -212,6 +221,9 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
           >
             <PlayIcon size={18} /> Начать партию
           </ConfirmButton>
+          <ButtonLink to="/play?preview=mate" size="lg" variant="ghost">
+            Проверить доску и звук
+          </ButtonLink>
           {canReturn && (
             <Button size="lg" variant="ghost" onClick={onClose}>
               Вернуться к партии
@@ -264,6 +276,11 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
   const chess = useMemo(() => replay(game.moves), [game.moves])
   const fen = chess.fen()
   const ply = game.moves.length
+  const history = useGameHistory(ply)
+  const showing = useMemo(
+    () => (history.ply === ply ? chess : replay(game.moves.slice(0, history.ply))),
+    [chess, game.moves, history.ply, ply],
+  )
   const over = !!game.result
   const userTurn = !over && chess.turn() === game.color
   const entry: BookEntry | undefined = book?.get(positionKey(fen))
@@ -368,7 +385,7 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
   }, [game.id, ply, over, retry])
 
   const handleMove = (m: BoardMove): boolean => {
-    if (!userTurn) return false
+    if (!userTurn || history.browsing) return false
     let san: string
     let uci: string
     try {
@@ -415,6 +432,7 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
   const hasUserMove = game.moves.some((_, i) => i >= (game.startPly ?? 0) && moveColor(i) === game.color)
 
   const undo = () => {
+    if (history.browsing) return
     botGameStore.set((g) => {
       if (!g || g.id !== game.id || g.result) return g
       const moves = [...g.moves]
@@ -441,12 +459,23 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
   const newGame = () => {
     // В свободной партии со случайным цветом цвет разыгрывается заново.
     const color =
-      !game.positionName && !game.courseId && botPrefsStore.get().freeColor === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : game.color
-    botGameStore.set({ ...game, id: Date.now(), color, moves: game.moves.slice(0, game.startPly ?? 0), hints: 0, result: null })
+      !game.positionName && !game.courseId && botPrefsStore.get().freeColor === 'random'
+        ? Math.random() < 0.5
+          ? 'w'
+          : 'b'
+        : game.color
+    botGameStore.set({
+      ...game,
+      id: Date.now(),
+      color,
+      moves: game.moves.slice(0, game.startPly ?? 0),
+      hints: 0,
+      result: null,
+    })
   }
 
   const showHint = async () => {
-    if (!userTurn || hintBusy) return
+    if (!userTurn || history.browsing || hintBusy) return
     botGameStore.set((g) => (g && g.id === game.id ? { ...g, hints: g.hints + 1 } : g))
     const fromBook = entry?.user[0]
     if (fromBook) {
@@ -470,16 +499,19 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
     }
   }
 
-  const arrows: Arrow[] = activeHint
-    ? [{ startSquare: activeHint.uci.slice(0, 2), endSquare: activeHint.uci.slice(2, 4), color: HINT_ARROW }]
-    : []
-  const last = game.moves[ply - 1]
+  const arrows: Arrow[] =
+    !history.browsing && activeHint
+      ? [{ startSquare: activeHint.uci.slice(0, 2), endSquare: activeHint.uci.slice(2, 4), color: HINT_ARROW }]
+      : []
+  const last = game.moves[history.ply - 1]
   const summary = theorySummary(game)
   const botName = `Бот · ${BOT_LEVELS[game.level].name}`
   const userIsBottom = orientation === (game.color === 'w' ? 'white' : 'black')
 
   let status: ReactNode
-  if (game.result) {
+  if (history.browsing) {
+    status = last ? `Просмотр · ${moveLabel(history.ply - 1, last.san)}` : 'Просмотр · начальная позиция'
+  } else if (game.result) {
     const won = game.result.winner === game.color
     status = (
       <span className={game.result.winner === null ? 'text-fg' : won ? 'text-accent' : 'text-danger'}>
@@ -493,7 +525,9 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
 
   const badges = (
     <>
-      <Badge tone="info">{game.positionName ?? (course ? course.name : game.courseId ? 'Курс удалён' : 'Свободная партия')}</Badge>
+      <Badge tone="info">
+        {game.positionName ?? (course ? course.name : game.courseId ? 'Курс удалён' : 'Свободная партия')}
+      </Badge>
       <Badge tone={game.color === 'w' ? 'white' : 'black'}>Вы за {game.color === 'w' ? 'белых' : 'чёрных'}</Badge>
       <Badge>{BOT_LEVELS[game.level].name}</Badge>
     </>
@@ -518,7 +552,7 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
   )
   // Сообщения о ходах: подсказка, оценка вашего хода, ответ бота, сбой движка.
   const messages: { key: string; tone: Notice['tone'] | 'hint'; text: string; action?: ReactNode }[] = []
-  if (!game.result) {
+  if (!game.result && !history.browsing) {
     if (engineError) messages.push({ key: 'error', tone: 'bad', text: 'Движок не ответил.', action: retryButton })
     if (activeHint) messages.push({ key: 'hint', tone: 'hint', text: activeHint.text })
     if (userNotice)
@@ -538,7 +572,11 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
     messages[messages.length - 1]
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div
+      className="mx-auto max-w-6xl play-station game-view"
+      onPointerDownCapture={settings.sound ? unlockChessAudio : undefined}
+      onKeyDownCapture={settings.sound ? unlockChessAudio : undefined}
+    >
       <div className="hidden lg:block">
         <PageHeader
           title="Игра с ботом"
@@ -547,6 +585,14 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
               {badges}
               {course && <span className="text-sm text-faint">{BEHAVIOURS[game.behaviour].name.toLowerCase()}</span>}
             </span>
+          }
+          actions={
+            <div className="flex items-center gap-2">
+              <GameSoundButton />
+              <ButtonLink to="/play?preview=mate" variant="ghost" size="sm">
+                Проверить доску
+              </ButtonLink>
+            </div>
           }
         />
       </div>
@@ -585,13 +631,19 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
               <Button
                 size="sm"
                 onClick={showHint}
-                disabled={!userTurn || hintBusy || !!activeHint}
+                disabled={!userTurn || history.browsing || hintBusy || !!activeHint}
                 aria-label="Подсказка"
                 title="Подсказка"
               >
                 <LightbulbIcon size={16} className={hintBusy ? 'animate-pulse' : ''} />
               </Button>
-              <Button size="sm" onClick={undo} disabled={!hasUserMove} aria-label="Ход назад" title="Ход назад">
+              <Button
+                size="sm"
+                onClick={undo}
+                disabled={!hasUserMove || history.browsing}
+                aria-label="Отменить ход"
+                title="Отменить ход"
+              >
                 <UndoIcon size={16} />
               </Button>
             </div>
@@ -603,9 +655,9 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
         <div className="min-w-0">
           <ChessBoard
             id="bot-game"
-            fen={fen}
+            fen={showing.fen()}
             orientation={orientation}
-            interactive={userTurn}
+            interactive={userTurn && !history.browsing}
             movableColor={game.color}
             onMove={handleMove}
             lastMove={last ? { from: last.uci.slice(0, 2), to: last.uci.slice(2, 4) } : null}
@@ -614,23 +666,20 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
             materialLabels={userIsBottom ? { top: botName, bottom: 'Вы' } : { top: 'Вы', bottom: botName }}
             columnClassName="board-column board-column-play"
           />
+          <div className="play-board-controls">
+            <GameHistoryBar ply={history.ply} total={ply} seek={history.seek} />
+            <div className="lg:hidden">
+              <GameSoundButton />
+            </div>
+          </div>
+          <div className="play-mobile-preview lg:hidden">
+            <ButtonLink to="/play?preview=mate" variant="ghost" size="sm">
+              Проверить доску и звук
+            </ButtonLink>
+          </div>
         </div>
 
         <aside className="flex min-w-0 flex-col gap-3">
-          <details className="coach-panel" open>
-            <summary>Пауза перед ходом</summary>
-            <ol>
-              {PRACTICE_HABITS.map((habit) => (
-                <li key={habit}>{habit}</li>
-              ))}
-            </ol>
-            <p>В учебной партии можно думать без спешки. Сила бота не равна рейтингу chess.com.</p>
-            {game.moves.length > 0 && (
-              <ButtonLink to="/review" size="sm">
-                Разобрать эту партию
-              </ButtonLink>
-            )}
-          </details>
           <Card className="flex flex-col p-4">
             <div className="flex items-center gap-2 font-semibold">
               <span
@@ -650,7 +699,7 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
 
             {/* Область сообщений фиксированной высоты: новые сообщения не сдвигают кнопки и список ходов. */}
             <div
-              className="scrollbar-thin mt-2 flex h-[9.5rem] flex-col gap-2 overflow-y-auto overscroll-contain"
+              className="scrollbar-thin mt-2 flex max-h-36 flex-col gap-2 overflow-y-auto overscroll-contain"
               aria-live="polite"
             >
               {game.result ? (
@@ -665,17 +714,15 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
                     {m.action && <> {m.action}</>}
                   </div>
                 ))
-              ) : (
+              ) : course && !history.browsing ? (
                 <p className="px-1 text-sm text-faint">
                   {userTurn && entry?.user.length
                     ? 'Позиция из курса — вспомните ход. Если забыли, нажмите «Подсказка».'
                     : userTurn
-                      ? course
-                        ? 'Позиция вне курса — играйте по идеям дебюта.'
-                        : 'Ваш ход.'
+                      ? 'Позиция вне курса — играйте по идеям дебюта.'
                       : 'Бот выбирает ход…'}
                 </p>
-              )}
+              ) : null}
             </div>
 
             <div className="flex flex-wrap gap-2 pt-3">
@@ -695,13 +742,13 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
                   <Button
                     size="sm"
                     onClick={showHint}
-                    disabled={!userTurn || hintBusy || !!activeHint}
+                    disabled={!userTurn || history.browsing || hintBusy || !!activeHint}
                     aria-busy={hintBusy}
                   >
                     <LightbulbIcon size={16} className={hintBusy ? 'animate-pulse' : ''} /> Подсказка
                   </Button>
-                  <Button size="sm" onClick={undo} disabled={!hasUserMove}>
-                    <UndoIcon size={16} /> Ход назад
+                  <Button size="sm" onClick={undo} disabled={!hasUserMove || history.browsing}>
+                    <UndoIcon size={16} /> Отменить ход
                   </Button>
                   <ConfirmButton
                     size="sm"
@@ -735,10 +782,12 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
           </Card>
 
           <Card className="p-2">
+            <h2 className="px-2 py-1 text-sm font-semibold">Запись партии</h2>
             <MoveList
               moves={game.moves.map((m, i) => ({ san: m.san, color: moveColor(i), mark: MARK[m.tag] }))}
-              ply={ply}
-              className="h-56"
+              ply={history.ply}
+              onSelect={history.seek}
+              className="h-44"
             />
             {course && (
               <div className="border-t border-line pt-2">
@@ -746,6 +795,20 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
               </div>
             )}
           </Card>
+
+          <details className="coach-panel">
+            <summary>Пауза перед ходом</summary>
+            <ol>
+              {PRACTICE_HABITS.map((habit) => (
+                <li key={habit}>{habit}</li>
+              ))}
+            </ol>
+            {game.moves.length > 0 && (
+              <ButtonLink to="/review" size="sm">
+                Разобрать эту партию
+              </ButtonLink>
+            )}
+          </details>
 
           {course?.ideas && course.ideas.length > 0 && (
             <Card className="p-4">
@@ -763,6 +826,104 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
             </Card>
           )}
         </aside>
+      </div>
+    </div>
+  )
+}
+
+const DEMO_MOVES = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6']
+const MATE_MOVE = 'h5f7'
+
+function PlayPreview() {
+  const [finished, setFinished] = useState(false)
+  const [tryAgain, setTryAgain] = useState(false)
+  const { sound } = useStore(settingsStore)
+  const moves = finished ? [...DEMO_MOVES, MATE_MOVE] : DEMO_MOVES
+  const history = useGameHistory(moves.length)
+  const board = replay(moves.slice(0, history.ply).map((uci) => ({ uci })))
+  const last = board.history({ verbose: true }).at(-1)
+  const makeMate = (move: BoardMove) => {
+    if (finished || history.browsing) return false
+    if (move.from + move.to !== MATE_MOVE) {
+      setTryAgain(true)
+      return false
+    }
+    if (sound) {
+      unlockChessAudio()
+      playChessAudio('Qxf7#')
+    }
+    setTryAgain(false)
+    setFinished(true)
+    return true
+  }
+
+  return (
+    <div
+      className="work-page play-station"
+      onPointerDownCapture={sound ? unlockChessAudio : undefined}
+      onKeyDownCapture={sound ? unlockChessAudio : undefined}
+    >
+      <header className="work-heading">
+        <div>
+          <h1>Проверка доски</h1>
+          <p>Найдите мат в один ход, послушайте звук и пролистайте запись партии. Текущая игра сохраняется.</p>
+        </div>
+        <ButtonLink to="/play" variant="secondary">
+          К игре с ботом
+        </ButtonLink>
+      </header>
+      <div className="work-split opening-split">
+        <section>
+          <div className="work-board">
+            <div className="work-board-top" role="status">
+              {board.isCheckmate() ? 'Мат · белые выиграли' : board.turn() === 'w' ? 'Ход белых' : 'Ход чёрных'}
+            </div>
+            <ChessBoard
+              id="mate-preview"
+              fen={board.fen()}
+              orientation="white"
+              showNotation
+              interactive={!finished && !history.browsing}
+              onMove={makeMate}
+              lastMove={last}
+            />
+          </div>
+          <div className="play-board-controls">
+            <GameHistoryBar ply={history.ply} total={moves.length} seek={history.seek} />
+            <GameSoundButton />
+          </div>
+        </section>
+        <section className="work-panel">
+          <h2>{finished ? 'Мат на f7' : 'Белые ставят мат'}</h2>
+          <p className="work-muted">
+            {finished
+              ? 'Красная клетка отмечает короля под матом. Стрелками можно вернуться к предыдущей позиции.'
+              : tryAgain
+                ? 'Попробуйте атаковать ферзём поле f7.'
+                : 'Сделайте ход прямо на доске или покажите решение.'}
+          </p>
+          <div className="work-toolbar">
+            {finished ? (
+              <button
+                className="work-button outline"
+                onClick={() => {
+                  history.seek(moves.length)
+                  setFinished(false)
+                }}
+              >
+                Попробовать снова
+              </button>
+            ) : (
+              <button
+                className="work-button"
+                disabled={history.browsing}
+                onClick={() => makeMate({ from: 'h5', to: 'f7' })}
+              >
+                Показать мат
+              </button>
+            )}
+          </div>
+        </section>
       </div>
     </div>
   )
