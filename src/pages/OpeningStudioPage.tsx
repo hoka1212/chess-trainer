@@ -101,7 +101,7 @@ function Studio({ course }: { course: Course }) {
   const [gameState, setGameState] = useState<'loading' | 'ready' | 'error'>(course.custom ? 'ready' : 'loading')
   const [practiceSeed, setPracticeSeed] = useState<string[] | null>(null)
   const [oriented, setOriented] = useState(course.side)
-  const [remote, setRemote] = useState(true)
+  const [remote, setRemote] = useState(!course.custom)
   const rawTab = params.get('tab')
   const tab = TABS.find((t) => t.id === rawTab)?.id ?? 'moves'
   const graph = useMemo(() => courseGraph(course, games), [course, games])
