@@ -40,8 +40,8 @@ interface ChessBoardProps {
   columnClassName?: string
 }
 
-const LAST_MOVE = 'rgba(180, 246, 84, 0.47)'
-const SELECTED = 'rgba(213, 255, 136, 0.75)'
+const LAST_MOVE = 'rgba(170, 170, 82, 0.62)'
+const SELECTED = 'rgba(141, 167, 92, 0.78)'
 
 function isPromotion(chess: Chess, from: string, to: string): boolean {
   const piece = chess.get(from as Square)
@@ -182,7 +182,11 @@ export function ChessBoard({
           lightSquareStyle: { backgroundColor: theme.light },
           darkSquareNotationStyle: { color: theme.light, fontWeight: 600 },
           lightSquareNotationStyle: { color: theme.dark, fontWeight: 600 },
-          boardStyle: { borderRadius: 6, overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.45)' },
+          boardStyle: {
+            borderRadius: 3,
+            overflow: 'hidden',
+            boxShadow: '0 0 0 1px #5d3e2b, 0 3px 0 1px #634530, 0 6px 12px rgba(64, 42, 25, 0.15)',
+          },
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px rgba(255,255,255,0.6)' },
         }}
       />

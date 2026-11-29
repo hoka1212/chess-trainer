@@ -15,7 +15,7 @@ export type BoardTheme = 'signal' | 'green' | 'brown' | 'blue' | 'gray'
 export const BOARD_THEMES: Record<BoardTheme, { name: string; light: string; dark: string }> = {
   signal: { name: 'Лёд', light: '#b9cccb', dark: '#577477' },
   green: { name: 'Зелёная', light: '#ebecd0', dark: '#739552' },
-  brown: { name: 'Коричневая', light: '#f0d9b5', dark: '#b58863' },
+  brown: { name: 'Орех', light: '#f2dfbb', dark: '#a7794f' },
   blue: { name: 'Синяя', light: '#dee3e6', dark: '#8ca2ad' },
   gray: { name: 'Графит', light: '#c9c9c4', dark: '#7d7b77' },
 }
@@ -33,7 +33,7 @@ export interface Settings {
 }
 
 const DEFAULT_SETTINGS: Settings = {
-  boardTheme: 'signal',
+  boardTheme: 'brown',
   showNotation: true,
   animations: true,
   sound: true,

@@ -1,4 +1,4 @@
-import { BookOpen, ChessKnight, Compass, House, LibraryBig, Menu, Puzzle, ScanSearch, Settings2, Swords, X } from 'lucide-react'
+import { BookOpen, Compass, House, LibraryBig, Menu, Puzzle, ScanSearch, Settings2, Swords, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
@@ -23,8 +23,7 @@ export function Layout() {
       <header className="site-header">
         <div className="site-header-inner">
           <NavLink to="/" className="site-brand">
-            <span aria-hidden="true"><ChessKnight size={24} strokeWidth={1.65} /></span>
-            <strong>Ход за ходом</strong>
+            <strong>Позиция</strong>
           </NavLink>
           <nav className="site-navigation" aria-label="Основная навигация" data-open={menu}>
             {NAV.map(({ to, label, icon: Icon, group }) => (

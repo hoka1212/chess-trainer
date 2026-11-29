@@ -1,12 +1,12 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { ALL_DRILLS, CHAPTERS, LESSONS, mirrorDrill } from './academy'
+import { STRATEGY } from './strategy'
 import { assessMove, playSan } from '../lib/learning'
 
 describe('Beginner academy content', () => {
   it('accepts safe alternatives but rejects saving a knight onto another pawn attack', () => {
     const drill = LESSONS.find((lesson) => lesson.id === 'save-piece')!.drills[0]
-    if (drill.kind !== 'move') throw new Error('Expected move drill')
     expect(assessMove(drill, drill.fen, 0, { from: 'd4', to: 'f3' }).correct).toBe(true)
     expect(assessMove(drill, drill.fen, 0, { from: 'd4', to: 'f5' }).correct).toBe(false)
   })
@@ -16,9 +16,10 @@ describe('Beginner academy content', () => {
     expect(new Set(ALL_DRILLS.map((x) => x.drill.id)).size).toBe(72)
     for (const chapter of CHAPTERS) expect(LESSONS.filter((l) => l.skill === chapter.id)).toHaveLength(4)
   })
-  for (const { drill } of ALL_DRILLS)
+  for (const { drill } of [...ALL_DRILLS, ...STRATEGY])
     it(`${drill.id}: valid position, legal solution and accurate goal`, () => {
       const board = new Chess(drill.fen)
+      expect(board.isGameOver()).toBe(false)
       const other = board.turn() === 'w' ? 'b' : 'w'
       const enemyKing = board
         .board()
@@ -28,11 +29,7 @@ describe('Beginner academy content', () => {
         board.isAttacked(enemyKing.square, board.turn()),
         'The side that just moved cannot have left its king in check',
       ).toBe(false)
-      if (drill.kind === 'choice') {
-        expect(drill.options[drill.answer]).toBeDefined()
-        if (drill.id === 'recognise-pat' || drill.id === 'queen-plan') expect(board.isStalemate()).toBe(true)
-        return
-      }
+      expect(drill.line.length).toBeGreaterThan(0)
       const initialSide = board.turn()
       drill.line.forEach((san, ply) => {
         if (board.turn() === initialSide) {
@@ -42,6 +39,7 @@ describe('Beginner academy content', () => {
         board.move(san)
       })
       if (drill.goal === 'mate') expect(board.isCheckmate()).toBe(true)
+      if (drill.goal === 'stalemate') expect(board.isStalemate()).toBe(true)
       if (drill.alternatives)
         for (const san of drill.alternatives)
           expect(assessMove(drill, drill.fen, 0, playSan(drill.fen, san).move).correct).toBe(true)

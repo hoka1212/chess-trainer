@@ -1,19 +1,18 @@
 import { Chess } from 'chess.js'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { type Drill } from '../data/academy'
-import { answerStatus, assessMove, drillLabel, incorrectMoveMessage, playSan, type Answer } from '../lib/learning'
+import { type MoveDrill } from '../data/academy'
+import { answerStatus, assessMove, incorrectMoveMessage, playSan, type Answer } from '../lib/learning'
 import { ruSan } from '../lib/pgn'
 import { ChessBoard, type BoardMove } from './ChessBoard'
 import { AcademyIcon } from './AcademyIcons'
 
-export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer: Answer) => void }) {
+export function PuzzleRunner({ drill, onDone }: { drill: MoveDrill; onDone: (answer: Answer) => void }) {
   const [fen, setFen] = useState(drill.fen)
   const [ply, setPly] = useState(0)
   const [mistakes, setMistakes] = useState(0)
   const [hints, setHints] = useState(0)
   const [phase, setPhase] = useState<'solving' | 'reply' | 'solved' | 'revealed'>('solving')
   const [feedback, setFeedback] = useState('')
-  const [selected, setSelected] = useState<number | null>(null)
   const [moveText, setMoveText] = useState('')
   const finished = useRef(false)
   const side = new Chess(drill.fen).turn()
@@ -30,7 +29,7 @@ export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer:
     finishRef.current = finish
   })
   useEffect(() => {
-    if (phase !== 'reply' || drill.kind !== 'move') return
+    if (phase !== 'reply') return
     const timer = window.setTimeout(() => {
       const result = playSan(fen, drill.line[ply])
       setFen(result.board.fen())
@@ -45,7 +44,7 @@ export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer:
   }, [phase, ply, fen, drill])
 
   const onMove = (input: BoardMove): boolean => {
-    if (drill.kind !== 'move' || phase !== 'solving') return false
+    if (phase !== 'solving') return false
     const result = assessMove(drill, fen, ply, input)
     if (!result.legal || !result.move) {
       setFeedback('Так ходить нельзя: проверьте ход фигуры и безопасность своего короля.')
@@ -53,7 +52,7 @@ export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer:
     }
     if (!result.correct) {
       setMistakes((n) => n + 1)
-      setFeedback(incorrectMoveMessage(drill, result.board, result.move))
+      setFeedback(incorrectMoveMessage(drill, result.board, result.move, ply))
       return false
     }
     setFeedback('')
@@ -78,20 +77,18 @@ export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer:
   }
   const reveal = () => {
     if (phase !== 'solving') return
-    if (drill.kind === 'move') {
-      const board = new Chess(drill.fen)
-      for (const san of drill.line) board.move(san)
-      setFen(board.fen())
-    } else setSelected(drill.answer)
+    const board = new Chess(drill.fen)
+    for (const san of drill.line) board.move(san)
+    setFen(board.fen())
     finish(true)
   }
-  const expected = drill.kind === 'move' && !done && ply < drill.line.length ? playSan(fen, drill.line[ply]).move : null
+  const expected = !done && ply < drill.line.length ? playSan(fen, drill.line[ply]).move : null
   const board = (
     <ChessBoard
       id={`academy-${drill.id}`}
       fen={fen}
       orientation={side === 'w' ? 'white' : 'black'}
-      interactive={drill.kind === 'move' && phase === 'solving'}
+      interactive={phase === 'solving'}
       movableColor={side}
       onMove={onMove}
       showNotation
@@ -121,38 +118,11 @@ export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer:
           <span className="board-status-note">Без таймера</span>
         </div>
         {board}
-        <p className="board-instruction">
-          {drill.kind === 'move'
-            ? 'Нажмите фигуру, затем поле. Можно перетаскивать.'
-            : 'Рассмотрите позицию и выберите ответ справа.'}
-        </p>
+        <p className="board-instruction">Нажмите фигуру, затем поле. Можно перетаскивать.</p>
       </section>
       <section className="exercise-content">
-        <span className="eyebrow">{drillLabel(drill)}</span>
+        <span className="eyebrow">Сделайте ход на доске</span>
         <h2 className="exercise-prompt">{drill.prompt}</h2>
-        {drill.kind === 'choice' && (
-          <div className="answer-options">
-            {drill.options.map((option, i) => (
-              <button
-                key={option.text}
-                disabled={done}
-                aria-pressed={selected === i}
-                className={`answer-option ${selected === i ? (i === drill.answer ? 'answer-correct' : 'answer-wrong') : ''}`}
-                onClick={() => {
-                  setSelected(i)
-                  if (i === drill.answer) finish()
-                  else {
-                    if (selected !== i) setMistakes((n) => n + 1)
-                    setFeedback(option.feedback)
-                  }
-                }}
-              >
-                <span className="option-letter">{String.fromCharCode(65 + i)}</span>
-                {option.text}
-              </button>
-            ))}
-          </div>
-        )}
         <div aria-live="polite" aria-atomic="true">
           {feedback && (
             <div className="feedback feedback-think">
@@ -178,7 +148,7 @@ export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer:
                       : 'Задача разобрана'}
                 </strong>
                 <p>{drill.explanation}</p>
-                {drill.kind === 'move' && <p className="solution-line">{drill.line.map(ruSan).join(' · ')}</p>}
+                <p className="solution-line">{drill.line.map(ruSan).join(' · ')}</p>
                 <p className="feedback-note">
                   {phase === 'revealed'
                     ? 'Решение не засчитано. Вернитесь позже и попробуйте без помощи.'
@@ -198,34 +168,32 @@ export function PuzzleRunner({ drill, onDone }: { drill: Drill; onDone: (answer:
                 disabled={phase === 'reply'}
                 onClick={() => setHints((n) => Math.min(n + 1, 2))}
               >
-                {hints === 0 ? 'Небольшая подсказка' : drill.kind === 'move' ? 'Показать ход' : 'Подсказка открыта'}
+                {hints === 0 ? 'Небольшая подсказка' : 'Показать ход'}
               </button>
               <button className="text-button" disabled={phase === 'reply'} onClick={reveal}>
                 Посмотреть разбор
               </button>
             </div>
-            {drill.kind === 'move' && (
-              <details className="keyboard-move">
-                <summary>Ввести ход с клавиатуры</summary>
-                <form onSubmit={submitMove}>
-                  <label htmlFor="move-input" className="sr-only">
-                    Ход в формате e2e4 или Nf3
-                  </label>
-                  <input
-                    id="move-input"
-                    value={moveText}
-                    onChange={(e) => setMoveText(e.target.value)}
-                    placeholder="Например, e2e4"
-                    autoComplete="off"
-                    spellCheck={false}
-                    disabled={phase !== 'solving'}
-                  />
-                  <button className="studio-button secondary" disabled={phase !== 'solving'}>
-                    Сделать ход
-                  </button>
-                </form>
-              </details>
-            )}
+            <details className="keyboard-move">
+              <summary>Ввести ход с клавиатуры</summary>
+              <form onSubmit={submitMove}>
+                <label htmlFor="move-input" className="sr-only">
+                  Ход в формате e2e4 или Nf3
+                </label>
+                <input
+                  id="move-input"
+                  value={moveText}
+                  onChange={(e) => setMoveText(e.target.value)}
+                  placeholder="Например, e2e4"
+                  autoComplete="off"
+                  spellCheck={false}
+                  disabled={phase !== 'solving'}
+                />
+                <button className="studio-button secondary" disabled={phase !== 'solving'}>
+                  Сделать ход
+                </button>
+              </form>
+            </details>
           </>
         )}
       </section>

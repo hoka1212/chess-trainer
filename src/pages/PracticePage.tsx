@@ -5,6 +5,13 @@ import { AcademyIcon } from '../components/AcademyIcons'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { learningStore, practiceDrill, practiceSet, recordAnswer, type Answer } from '../lib/learning'
 import { logActivity } from '../store'
+import '../learning-editorial.css'
+
+const practiceModes = [
+  { id: 'mixed', title: 'Все темы', path: '/practice' },
+  { id: 'review', title: 'Повторение', path: '/practice?mode=review' },
+  { id: 'diagnostic', title: 'Проверить основу', path: '/practice?mode=diagnostic' },
+] as const
 
 export function PracticePage() {
   const [params] = useSearchParams()
@@ -29,57 +36,49 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
     .filter((s) => s.total > 0)
     .sort((a, b) => a.correct / a.total - b.correct / b.total)
   const focus = scores[0]?.chapter
-  const title =
-    actualMode === 'diagnostic'
-      ? 'Проверим основу'
-      : actualMode === 'review'
-        ? 'Вернуться к важному'
-        : 'Практика без подсказки в названии'
-  if (!queue.length)
-    return (
-      <div className="studio-page">
-        <div className="empty-panel">
-          <AcademyIcon name="repeat" size={36} />
-          <h1>На сегодня повторений нет</h1>
-          <p>
-            Решённые позиции появятся здесь позже. А сейчас можно продолжить маршрут или попробовать смешанную практику.
-          </p>
-          <Link className="studio-button" to="/learn">
-            Продолжить обучение
-          </Link>
-          <Link className="text-link" to="/practice">
-            Смешанная практика
-          </Link>
-        </div>
-      </div>
-    )
+  const skillTitle = CHAPTERS.find((chapter) => chapter.id === actualSkill)?.title
+  const activeMode = practiceModes.find(({ id }) => id === actualMode)!
+  const title = actualMode === 'mixed' ? (skillTitle ?? 'Практика за доской') : activeMode.title
+  const completed = answers.length
   return (
-    <div className="studio-page">
-      <Link to="/" className="breadcrumb">
-        Мой день / Практика
-      </Link>
-      <div className="exercise-tools">
-        <Link className="studio-button secondary" to="/practice/mine">Задачи из моих партий</Link>
-        <Link className="studio-button secondary" to="/strategy">Стратегия и расчёт</Link>
-      </div>
-      <div className="studio-heading">
+    <div className="studio-page curriculum-session practice-editorial">
+      <header className="curriculum-heading">
         <div>
-          <span className="eyebrow">
-            {actualMode === 'diagnostic'
-              ? 'Стартовая проверка · без оценки рейтинга'
-              : actualSkill
-                ? CHAPTERS.find((c) => c.id === actualSkill)?.title
-                : 'Вспомнить и применить'}
-          </span>
           <h1>{title}</h1>
-          <p>
-            {finished
-              ? 'Посмотрите на результат и выберите следующий небольшой шаг.'
-              : `${queue.length} позиций, без таймера. Ищите идею самостоятельно; помощь всегда рядом.`}
-          </p>
+          {!finished && queue.length > 0 && (
+            <p>
+              {actualMode === 'diagnostic'
+                ? 'Позиции из разных глав помогут выбрать, с какой темы начать.'
+                : 'Найдите продолжение и сделайте ход на доске.'}
+            </p>
+          )}
         </div>
-      </div>
-      {finished ? (
+        {!finished && queue.length > 0 && (
+          <div className="curriculum-meter">
+            <label htmlFor="practice-progress">Позиция {index + 1} из {queue.length}</label>
+            <progress id="practice-progress" max={queue.length} value={completed} />
+          </div>
+        )}
+      </header>
+      <nav className="practice-modes" aria-label="Виды практики">
+        {practiceModes.map(({ id, title, path }) => (
+          <Link key={id} to={path} aria-current={id === actualMode && !actualSkill ? 'page' : undefined}>
+            {title}
+          </Link>
+        ))}
+      </nav>
+      {!queue.length ? (
+        <section className="empty-panel" aria-labelledby="practice-empty-title">
+          <h2 id="practice-empty-title">На сегодня повторений нет</h2>
+          <p>Решённые позиции появятся здесь, когда придёт время их повторить.</p>
+          <Link className="studio-button" to="/practice">
+            Попробовать другие позиции
+          </Link>
+          <Link className="text-link" to="/learn">
+            К учебному маршруту
+          </Link>
+        </section>
+      ) : finished ? (
         <section className="session-result">
           <div className="result-emblem">
             <AcademyIcon name="chart" size={36} />
@@ -88,10 +87,7 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
           <h2>
             {independent} из {queue.length} самостоятельно
           </h2>
-          <p>
-            Это результат конкретных заданий, а не ваш шахматный рейтинг. Ошибки помогают выбрать тему следующего
-            занятия.
-          </p>
+          <p>Посмотрите, какие темы стоит повторить.</p>
           <div className="result-skills">
             {scores.map(({ chapter, total, correct }) => (
               <div key={chapter.id}>
@@ -107,7 +103,7 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
           </div>
           {focus && (
             <div className="focus-note">
-              <strong>Следующий фокус: {focus.title.toLowerCase()}</strong>
+              <strong>Тема для следующего занятия — {focus.title.toLowerCase()}</strong>
               <p>
                 {independent === queue.length
                   ? 'Всё получилось. Закрепите результат на новых позициях и в спокойной партии.'
@@ -123,34 +119,23 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
               Разобрать тему
             </Link>
             <Link className="studio-button secondary" to="/">
-              К моему дню
+              На главную
             </Link>
           </div>
         </section>
       ) : (
         <>
-          <div className="practice-top">
-            <span>
-              Позиция {index + 1} из {queue.length}
-            </span>
-            <span>Самостоятельно: {independent}</span>
-          </div>
-          <div className="session-progress">
-            {queue.map(({ drill }, i) => (
-              <span key={drill.id} className={i < index ? 'progress-done' : i === index ? 'progress-current' : ''} />
-            ))}
-          </div>
           <PuzzleRunner
             key={current.drill.id}
             drill={practiceDrill(current.drill)}
             onDone={(answer) => {
               learningStore.set((data) => recordAnswer(data, answer))
-              setAnswers((a) => [...a, answer])
+              setAnswers((previous) => [...previous.filter((item) => item.id !== answer.id), answer])
               if (answer.status !== 'revealed') logActivity('tactics')
             }}
           />
           <div className="session-footer">
-            <p>Не спешите. Проверьте ответ соперника.</p>
+            <p>Решено самостоятельно — {independent}</p>
             <button
               className="studio-button"
               disabled={!answers.some((a) => a.id === current.drill.id)}
@@ -168,6 +153,14 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
           </div>
         </>
       )}
+      <nav className="curriculum-more" aria-label="Другие занятия">
+        <Link className="text-link" to="/practice/mine">
+          Задачи из моих партий
+        </Link>
+        <Link className="text-link" to="/strategy">
+          Стратегия и расчёт
+        </Link>
+      </nav>
     </div>
   )
 }

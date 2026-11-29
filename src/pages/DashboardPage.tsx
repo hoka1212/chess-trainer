@@ -1,35 +1,20 @@
-import {
-  ArrowRight,
-  BookOpen,
-  Brain,
-  ChessBishop,
-  ChessKnight,
-  ChessPawn,
-  GitBranch,
-  Play,
-  ScanSearch,
-  Target,
-} from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { ArrowRight, BookOpen, GitBranch, Play, ScanSearch, Target } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { LESSONS } from '../data/academy'
 import { useCourses } from '../data'
+import { LESSONS } from '../data/academy'
 import { dueDrills, learningStore, lessonState, nextLesson } from '../lib/learning'
 import { openingStudioStore } from '../lib/openingStudio'
 import { personalStore } from '../lib/personalPractice'
 import { useStore } from '../lib/storage'
 
 const FEATURED = [
-  { id: 'italian', icon: ChessBishop, tag: 'За белых', idea: 'Развитие фигур, спокойный центр и подготовка d4.' },
-  { id: 'london', icon: ChessPawn, tag: 'За белых', idea: 'Устойчивая расстановка и ответы на давление по центру.' },
-  {
-    id: 'kings-indian',
-    icon: ChessKnight,
-    tag: 'За чёрных',
-    idea: 'Контратака в закрытом центре и игра на разных флангах.',
-  },
+  { id: 'italian', idea: 'Развивайте фигуры и готовьте пешечный удар d4.' },
+  { id: 'london', idea: 'Соберите знакомую расстановку и ответьте на давление по центру.' },
+  { id: 'kings-indian', idea: 'Подготовьте контратаку, когда соперник занял центр.' },
 ]
-const HeroEffects = lazy(() => import('../visual/HeroEffects'))
+
+const editorialImage = (name: string) => import.meta.env.BASE_URL + 'editorial/' + name
 
 export function DashboardPage() {
   const data = useStore(learningStore)
@@ -43,157 +28,114 @@ export function DashboardPage() {
   const personalDue = personal.filter((item) => item.due <= now).length
   const last = saved.last
   const recent = last && courses.find((course) => course.id === last.courseId)
-  const resume =
-    recent && last ? `/openings/${recent.id}?position=${encodeURIComponent(last.moves.join(','))}` : undefined
+
   return (
-    <div className="work-page home-work">
-      <section className="home-hero">
-        <div className="home-hero-copy">
-          <h1>
-            Дебюты и<br />
-            игра с ботом<span>.</span>
-          </h1>
-          <p>Разбирайте ответы соперника, тренируйте позиции и возвращайтесь к своим ошибкам после партии.</p>
+    <div className="work-page editorial-home">
+      <section className="editorial-cover" aria-labelledby="cover-title">
+        <div className="editorial-cover-copy">
+          <p className="work-kicker">Шахматный тренажёр</p>
+          <h1 id="cover-title">Найдите свой <em>план игры.</em></h1>
+          <p className="editorial-cover-lead">
+            Понимайте, зачем нужен каждый ход. Изучайте дебюты, решайте позиции на доске и разбирайте свои партии.
+          </p>
           <div className="work-toolbar">
-            <Link className="work-button" to="/openings">
-              Изучать дебюты <ArrowRight size={18} />
+            <Link className="work-button" to={`/learn/${next.id}`}>
+              {completed ? 'Продолжить обучение' : 'Начать обучение'} <ArrowRight size={18} />
             </Link>
-            <Link className="work-button outline" to="/play">
-              <Play size={16} /> Играть с ботом
+            <Link className="work-link editorial-cover-link" to="/openings">
+              Смотреть дебюты
             </Link>
           </div>
-          <Link className="hero-lesson-link" to={`/learn/${next.id}`}>
-            <BookOpen size={16} /> {completed ? 'Продолжить обучение' : 'Начать первый урок'} <ArrowRight size={15} />
-          </Link>
         </div>
-        <div className="home-hero-picture" aria-hidden="true">
-          <img
-            className="hero-knight-fallback"
-            alt=""
-            width="512"
-            height="512"
-            src={import.meta.env.BASE_URL + 'studio-knight.svg'}
-          />
-          <Suspense fallback={null}>
-            <HeroEffects />
-          </Suspense>
-        </div>
+        <img
+          className="editorial-cover-photo"
+          src={editorialImage('archive-match.jpg')}
+          width="735"
+          height="490"
+          alt=""
+          fetchPriority="high"
+        />
       </section>
 
-      {resume && (
-        <Link className="home-resume" to={resume}>
-          <span>
-            <Play size={17} />
-          </span>
-          <div>
-            <small>Продолжить с последней позиции</small>
-            <strong>{recent?.name}</strong>
-          </div>
-          <ArrowRight size={20} />
-        </Link>
-      )}
-
-      <section className="home-section" aria-labelledby="start-title">
-        <div className="home-section-head">
-          <h2 id="start-title">Чем заняться сегодня</h2>
-          <span>
-            {completed} из {LESSONS.length} уроков пройдено
-          </span>
-        </div>
-        <div className="work-course-grid">
-          <Link
-            className="work-course-card home-action"
-            to={due ? '/practice?mode=review' : '/practice?mode=diagnostic'}
-          >
-            <div className="course-card-top">
-              <span className="card-symbol sage">
-                <Target size={22} />
-              </span>
-              <ArrowRight size={19} />
-            </div>
-            <h3>{due ? 'Повторить задачи' : 'Проверить свои навыки'}</h3>
-            <p>
-              {due
-                ? `К повторению: ${due}. Закрепите то, что изучили.`
-                : 'Короткая проверка на тактику, безопасность короля и выбор хода.'}
-            </p>
+      <section className="editorial-section editorial-study" aria-labelledby="study-title">
+        <header className="editorial-section-head">
+          <h2 id="study-title">За доску</h2>
+          <Link className="work-link" to="/learn">
+            {completed ? `${completed} из ${LESSONS.length} уроков` : 'Содержание курса'} <ArrowRight size={16} />
           </Link>
-          <Link className="work-course-card home-action" to="/strategy">
-            <div className="course-card-top">
-              <span className="card-symbol mauve">
-                <Brain size={22} />
-              </span>
-              <ArrowRight size={19} />
+        </header>
+        <div className="editorial-study-links">
+          <Link to={due ? '/practice?mode=review' : '/practice?mode=diagnostic'}>
+            <Target size={22} aria-hidden="true" />
+            <div>
+              <h3>{due ? 'Повторить задачи' : 'Решить задачи'}</h3>
+              <p>{due ? `Позиций к повторению: ${due}.` : 'Тактика, защита короля и расчёт ходов.'}</p>
             </div>
-            <h3>Стратегия и расчёт</h3>
-            <p>Пешечные структуры, активность фигур и выбор плана.</p>
+            <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link className="work-course-card home-action" to={personalDue ? '/practice/mine' : '/review'}>
-            <div className="course-card-top">
-              <span className="card-symbol amber">
-                <ScanSearch size={22} />
-              </span>
-              <ArrowRight size={19} />
+          <Link to="/play">
+            <Play size={22} aria-hidden="true" />
+            <div>
+              <h3>Сыграть партию</h3>
+              <p>Выберите соперника по уровню.</p>
             </div>
-            <h3>{personalDue ? 'Повторить позиции из партий' : 'Разобрать свою партию'}</h3>
-            <p>
-              {personalDue
-                ? `Ваших позиций к повторению: ${personalDue}.`
-                : 'Найдите важный момент и сохраните его как задачу.'}
-            </p>
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link to={personalDue ? '/practice/mine' : '/review'}>
+            <ScanSearch size={22} aria-hidden="true" />
+            <div>
+              <h3>{personalDue ? 'Вернуться к своим позициям' : 'Разобрать свою партию'}</h3>
+              <p>{personalDue ? `Позиций к повторению: ${personalDue}.` : 'Найдите ошибку и сыграйте этот момент заново.'}</p>
+            </div>
+            <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </div>
       </section>
 
-      <section className="home-section" aria-labelledby="opening-title">
-        <div className="home-section-head">
-          <h2 id="opening-title">Выберите первый дебют</h2>
+      <section className="editorial-section editorial-openings" aria-labelledby="opening-title">
+        <header className="editorial-section-head">
+          <h2 id="opening-title">С чего начать в дебюте</h2>
           <Link className="work-link" to="/openings">
-            Вся библиотека <ArrowRight size={17} />
+            Вся библиотека <ArrowRight size={16} />
           </Link>
-        </div>
-        <div className="work-course-grid">
-          {FEATURED.map((card, index) => {
-            const course = courses.find((item) => item.id === card.id)
+        </header>
+        {recent && last && (
+          <Link
+            className="editorial-resume"
+            to={`/openings/${recent.id}?position=${encodeURIComponent(last.moves.join(','))}`}
+          >
+            <GitBranch size={18} aria-hidden="true" />
+            <span>Продолжить с последней позиции</span>
+            <strong>{recent.name}</strong>
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
+        )}
+        <div className="editorial-opening-list">
+          {FEATURED.map(({ id, idea }) => {
+            const course = courses.find((item) => item.id === id)
+            if (!course) return null
             return (
-              course && (
-                <Link
-                  key={card.id}
-                  to={`/openings/${card.id}`}
-                  className={`work-course-card feature-card feature-${index}`}
-                >
-                  <div className="course-card-top">
-                    <span className="feature-piece" aria-hidden="true">
-                      <card.icon size={31} strokeWidth={1.45} />
-                    </span>
-                    <span>{card.tag}</span>
-                  </div>
-                  <h3>{course.name}</h3>
-                  <p>{card.idea}</p>
-                  <div className="course-card-bottom">
-                    <span>
-                      <GitBranch size={16} /> Варианты и планы
-                    </span>
-                    <ArrowRight size={18} />
-                  </div>
-                </Link>
-              )
+              <Link key={id} to={`/openings/${id}`}>
+                <span className="editorial-opening-side">{course.side === 'white' ? 'За белых' : 'За чёрных'}</span>
+                <h3>{course.name}</h3>
+                <p>{idea}</p>
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
             )
           })}
         </div>
       </section>
 
-      <footer className="home-footer">
-        <Link to="/learn" className="work-link">
-          <BookOpen size={17} /> Учебный маршрут
-        </Link>
-        <Link to="/play" className="work-link">
-          <Play size={17} /> Партия с ботом
-        </Link>
-        <Link to="/endgames" className="work-link">
-          <Target size={17} /> Эндшпили
-        </Link>
-      </footer>
+      <section className="editorial-plate" aria-labelledby="strategy-title">
+        <img src={editorialImage('quiet-night.jpg')} width="736" height="530" loading="lazy" alt="" />
+        <div className="editorial-plate-copy">
+          <h2 id="strategy-title">Что делать после дебюта?</h2>
+          <p>Разберите пешечную структуру и найдите, где у ваших фигур есть работа.</p>
+          <Link className="work-button outline" to="/strategy">
+            <BookOpen size={17} /> К урокам стратегии <ArrowRight size={17} />
+          </Link>
+        </div>
+      </section>
     </div>
   )
 }

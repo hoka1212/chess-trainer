@@ -1,13 +1,13 @@
-import { ArrowRight, Bookmark, ChessBishop, ChessKnight, ChessPawn, GitBranch, Plus, Search } from 'lucide-react'
+import { ArrowRight, Bookmark, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCourses } from '../data'
 import { KIND_LABEL, SIDE_LABEL, type Course, type CourseKind, type Side } from '../lib/courses'
 import { openingStudioStore } from '../lib/openingStudio'
 import { useStore } from '../lib/storage'
+import '../opening-editorial.css'
 
 const STARTERS = ['italian', 'london', 'kings-indian']
-const PIECES = { italian: ChessBishop, london: ChessPawn, 'kings-indian': ChessKnight }
 const TABS = [
   { key: '', label: 'Все' },
   { key: 'white', label: 'За белых' },
@@ -38,17 +38,24 @@ export function OpeningsPage() {
     !tab && !q && !kind ? STARTERS.map((id) => courses.find((course) => course.id === id)!).filter(Boolean) : []
   const main = filtered.filter((course) => !starters.some((starter) => starter.id === course.id))
   return (
-    <div className="work-page library-work">
-      <header className="work-heading">
-        <div>
+    <div className="work-page library-work opening-library-editorial">
+      <header className="work-heading library-editorial-title">
+        <img
+          className="library-title-image"
+          src={import.meta.env.BASE_URL + 'editorial/wooden-study.webp'}
+          alt=""
+          width="1536"
+          height="1024"
+        />
+        <div className="library-title-copy">
           <h1>Дебюты</h1>
-          <p>Выберите дебют, изучите ответы соперника и доиграйте знакомую позицию.</p>
+          <p>Разберите планы обеих сторон, проверьте ответы соперника и соберите свой репертуар.</p>
+          <Link className="work-button outline" to="/openings/new">
+            <Plus size={18} aria-hidden="true" /> Свой курс или PGN
+          </Link>
         </div>
-        <Link className="work-button outline" to="/openings/new">
-          <Plus size={18} /> Свой курс или PGN
-        </Link>
       </header>
-      <nav aria-label="Фильтры дебютов" className="work-tabs library-tabs">
+      <nav aria-label="Фильтры дебютов" className="work-tabs library-tabs opening-editorial-tabs">
         {TABS.map(({ key, label }) => (
           <button
             key={key}
@@ -93,24 +100,26 @@ export function OpeningsPage() {
         </label>
       </div>
       {!!starters.length && (
-        <section className="home-section">
-          <div className="home-section-head">
-            <h2>С чего начать</h2>
+        <section className="library-editorial-section" aria-labelledby="opening-starters-title">
+          <div className="library-section-title">
+            <h2 id="opening-starters-title">С чего начать</h2>
           </div>
-          <div className="work-course-grid">
-            {starters.map((course, index) => (
-              <CourseCard key={course.id} course={course} saved={saved.courses.includes(course.id)} variant={index} />
+          <div className="library-editorial-starters">
+            {starters.map((course) => (
+              <CourseCard key={course.id} course={course} saved={saved.courses.includes(course.id)} featured />
             ))}
           </div>
         </section>
       )}
-      <section className="home-section">
-        <div className="home-section-head">
-          <h2>{tab === 'saved' ? 'Сохранённые дебюты' : starters.length ? 'Остальная библиотека' : 'Результаты'}</h2>
-          <span>{filtered.length} в подборке</span>
+      <section className="library-editorial-section" aria-labelledby="opening-list-title">
+        <div className="library-section-title">
+          <h2 id="opening-list-title">
+            {tab === 'saved' ? 'Сохранённые дебюты' : starters.length ? 'Библиотека' : 'Результаты'}
+          </h2>
+          <span>{main.length} в подборке</span>
         </div>
         {main.length ? (
-          <div className="work-course-grid">
+          <div className="library-editorial-index">
             {main.slice(0, limit).map((course) => (
               <CourseCard key={course.id} course={course} saved={saved.courses.includes(course.id)} />
             ))}
@@ -149,37 +158,22 @@ export function OpeningsPage() {
   )
 }
 
-function CourseCard({ course, saved, variant }: { course: Course; saved: boolean; variant?: number }) {
-  const Piece = PIECES[course.id as keyof typeof PIECES] ?? ChessKnight
+function CourseCard({ course, saved, featured = false }: { course: Course; saved: boolean; featured?: boolean }) {
   return (
     <Link
       to={`/openings/${course.id}`}
-      className={`work-course-card ${variant === undefined ? '' : `feature-card feature-${variant}`}`}
+      className={featured ? 'library-opening-entry library-opening-feature' : 'library-opening-entry'}
     >
-      <div className="course-card-top">
-        {variant === undefined ? (
-          <span className="card-symbol">
-            <GitBranch size={21} />
-          </span>
-        ) : (
-          <span className="feature-piece" aria-hidden="true">
-            <Piece size={31} strokeWidth={1.45} />
-          </span>
-        )}
-        <span>
-          {SIDE_LABEL[course.side]}
-          {saved ? <Bookmark size={15} fill="currentColor" aria-label="В репертуаре" /> : null}
-        </span>
-      </div>
-      <h3>{course.name}</h3>
-      <p>{course.summary}</p>
-      <div className="course-card-bottom">
-        <span>
-          {course.custom ? 'Мой курс' : KIND_LABEL[course.kind]}
+      <div className="library-opening-heading">
+        <span className="library-opening-meta">
+          {SIDE_LABEL[course.side]} · {course.custom ? 'Мой курс' : KIND_LABEL[course.kind]}
           {course.eco && ` · ${course.eco}`}
+          {saved && <Bookmark size={13} fill="currentColor" role="img" aria-label="В репертуаре" />}
         </span>
-        <ArrowRight size={18} />
+        <h3>{course.name}</h3>
       </div>
+      <p>{course.summary}</p>
+      <ArrowRight className="library-opening-arrow" size={18} aria-hidden="true" />
     </Link>
   )
 }

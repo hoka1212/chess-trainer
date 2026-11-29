@@ -1,8 +1,11 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/lora'
+import '@fontsource-variable/lora/wght-italic.css'
+import '@fontsource-variable/source-sans-3'
 import './index.css'
-import '@fontsource-variable/montserrat'
 import './studio.css'
+import './editorial.css'
 import App from './App.tsx'
 
 window.addEventListener(

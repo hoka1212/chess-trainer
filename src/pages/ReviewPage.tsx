@@ -88,15 +88,12 @@ export function ReviewPage() {
   }
   return (
     <div className="studio-page">
-      <div className="studio-heading">
+      <div className="studio-heading editorial-review-cover">
         <div>
-          <span className="eyebrow">Одна партия — один следующий шаг</span>
-          <h1>Поймите свой ход.</h1>
+          <h1>Разбор партии</h1>
           <p>Загрузите запись партии и разберите до трёх моментов. Все вычисления происходят в вашем браузере.</p>
         </div>
-        <span className="chapter-icon">
-          <AcademyIcon name="compass" size={30} />
-        </span>
+        <img src={import.meta.env.BASE_URL + 'editorial/board-light.webp'} width="1536" height="1024" alt="" />
       </div>
       <div className="review-input-layout">
         <section className="theory-card">

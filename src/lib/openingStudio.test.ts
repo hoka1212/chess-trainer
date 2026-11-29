@@ -4,7 +4,6 @@ import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
 import { OPENING_PLANS, MODEL_STOPS } from '../data/openingPlans'
 import { BUILT_IN_COURSES } from '../data/courses'
-import { STRATEGY } from '../data/strategy'
 import { openingPuzzleDrill, type OpeningPuzzle } from './openingTactics'
 import {
   boardFrom,
@@ -128,14 +127,6 @@ describe('opening library', () => {
 })
 
 describe('training after the basics', () => {
-  for (const { drill, title } of STRATEGY) {
-    it(`presents a playable position for ${title}`, () => {
-      const board = new Chess(drill.fen)
-      expect(board.isGameOver()).toBe(false)
-      if (drill.kind === 'move') for (const move of drill.line) expect(() => board.move(move)).not.toThrow()
-      else expect(drill.options[drill.answer]).toBeDefined()
-    })
-  }
   it('brings personal positions back earlier after an assisted attempt', () => {
     const position: PersonalPosition = {
       id: 'test',

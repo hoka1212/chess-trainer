@@ -6,127 +6,98 @@ import { PuzzleRunner } from '../components/PuzzleRunner'
 import { learningStore, lessonState, nextLesson, recordAnswer, type Answer } from '../lib/learning'
 import { useStore } from '../lib/storage'
 import { logActivity } from '../store'
+import '../learning-editorial.css'
 
 export function AcademyPage() {
   const progress = useStore(learningStore)
   const next = nextLesson(progress)
   const complete = LESSONS.filter((l) => lessonState(l.id, progress).complete).length
+  const finished = complete === LESSONS.length
   return (
-    <div className="studio-page">
-      <div className="studio-heading">
+    <div className="studio-page curriculum-page">
+      <header className="curriculum-heading">
         <div>
-          <span className="eyebrow">Ваш учебный маршрут</span>
-          <h1>Игра начинается с понимания.</h1>
-          <p>24 коротких урока: от безопасного хода до уверенного завершения партии.</p>
+          <h1>Учебный маршрут</h1>
+          <p>Шесть глав о том, как видеть угрозы, выбирать план и доводить позицию до победы.</p>
         </div>
-        <div className="route-total">
-          <strong>
-            {complete}
-            <span> / 24</span>
-          </strong>
-          <span>уроков пройдено</span>
+        <div className="curriculum-meter">
+          <label htmlFor="curriculum-progress">Пройдено {complete} из {LESSONS.length} уроков</label>
+          <progress id="curriculum-progress" max={LESSONS.length} value={complete} />
         </div>
-      </div>
-      <div className="method-strip">
-        <AcademyIcon name="compass" />
-        <p>
-          <strong>Разберите идею. Попробуйте на доске. Вернитесь к сложному.</strong>
-          <br />
-          Все уроки открыты. Подсказки помогают учиться, самостоятельные ответы показывают, что навык закрепился.
-        </p>
-        <Link className="studio-button secondary" to="/practice?mode=diagnostic">
-          Проверить основу
+      </header>
+      <section
+        className="curriculum-next"
+        aria-labelledby="curriculum-next-title"
+        style={{
+          backgroundImage: `linear-gradient(90deg, #16281e 0%, #16281eeb 40%, #16281e80 100%), url('${import.meta.env.BASE_URL}editorial/archive-board.jpg')`,
+        }}
+      >
+        <div>
+          <p className="curriculum-label">{finished ? 'Все главы пройдены' : 'Следующий урок'}</p>
+          <h2 id="curriculum-next-title">{finished ? 'Практика на новых позициях' : next.title}</h2>
+          <p>{finished ? 'Закрепите изученное на позициях из разных глав.' : next.summary}</p>
+        </div>
+        <Link className="studio-button" to={finished ? '/practice' : `/learn/${next.id}`}>
+          {finished ? 'Перейти к практике' : complete ? 'Продолжить обучение' : 'Начать урок'}
         </Link>
-        <Link className="studio-button secondary" to="/strategy">
-          Стратегия и расчёт
-        </Link>
-      </div>
-      <div className="chapter-list">
-        {CHAPTERS.map((chapter) => {
+      </section>
+      <div className="curriculum-chapters">
+        <h2>Главы</h2>
+        {CHAPTERS.map((chapter, index) => {
           const lessons = LESSONS.filter((l) => l.skill === chapter.id)
           const solved = lessons.filter((l) => lessonState(l.id, progress).complete).length
           return (
-            <section
-              className="chapter"
-              key={chapter.id}
-              style={{ '--chapter-color': chapter.color } as React.CSSProperties}
-            >
-              <div className="chapter-header">
-                <span className="chapter-icon">
-                  <AcademyIcon name={chapter.icon} size={24} />
-                </span>
-                <div>
-                  <h2>{chapter.title}</h2>
-                  <p>{chapter.subtitle}</p>
-                </div>
-                <span className="chapter-count">{solved} из 4</span>
-              </div>
-              <div className="lesson-grid">
+            <section className="curriculum-chapter" key={chapter.id} aria-labelledby={`chapter-${chapter.id}`}>
+              <header className="curriculum-chapter-heading">
+                <p className="curriculum-label">Глава {index + 1}</p>
+                <h3 id={`chapter-${chapter.id}`}>{chapter.title}</h3>
+                <p>{chapter.subtitle}</p>
+                {solved > 0 && <p className="curriculum-chapter-progress">Пройдено {solved} из {lessons.length}</p>}
+              </header>
+              <ul className="curriculum-lessons">
                 {lessons.map((lesson) => {
                   const state = lessonState(lesson.id, progress)
                   const current = next.id === lesson.id && !state.complete
                   return (
-                    <Link
-                      key={lesson.id}
-                      to={`/learn/${lesson.id}`}
-                      className={`lesson-card ${current ? 'lesson-current' : ''}`}
-                    >
-                      <div className="lesson-card-top">
-                        <span className={`lesson-state ${state.mastered ? 'state-done' : ''}`}>
-                          {state.mastered
-                            ? 'Навык закреплён'
-                            : state.complete
-                              ? 'Пройдено'
-                              : current
-                                ? 'Следующий шаг'
-                                : 'Урок открыт'}
+                    <li key={lesson.id}>
+                      <Link to={`/learn/${lesson.id}`} className={`curriculum-lesson${current ? ' is-next' : ''}`}>
+                        <div>
+                          <h4>{lesson.title}</h4>
+                          <p>{lesson.summary}</p>
+                        </div>
+                        <span className="curriculum-lesson-meta">
+                          {state.complete ? (
+                            <>
+                              <AcademyIcon name="check" size={16} />
+                              {state.mastered ? 'Закреплён' : 'Пройден'}
+                            </>
+                          ) : (
+                            <>{state.solved > 0 ? `${state.solved} из ${state.total} решено` : `${lesson.minutes} мин`}</>
+                          )}
                         </span>
-                        {state.complete ? (
-                          <AcademyIcon name="check" size={18} />
-                        ) : (
-                          <AcademyIcon name="book" size={18} />
-                        )}
-                      </div>
-                      <h3>{lesson.title}</h3>
-                      <p>{lesson.summary}</p>
-                      <div className="lesson-card-bottom">
-                        <span>
-                          <AcademyIcon name="clock" size={15} />
-                          {lesson.minutes} минут
-                        </span>
-                        <span>
-                          {state.solved}/{state.total} задания
-                        </span>
-                      </div>
-                    </Link>
+                      </Link>
+                    </li>
                   )
                 })}
-              </div>
+              </ul>
             </section>
           )
         })}
       </div>
-      <div className="method-strip">
-        <AcademyIcon name="flag" />
-        <p>
-          <strong>Знаете рисунок мата? Попробуйте довести до него сами.</strong>
-          <br />
-          Три учебных окончания против движка: король и ферзь, король и ладья, проходная пешка.
-        </p>
-        <Link className="studio-button secondary" to="/endgames">
-          Доиграть позицию
+      <nav className="curriculum-more" aria-label="Другие занятия">
+        <Link className="text-link" to="/practice?mode=diagnostic">
+          Проверить основу
         </Link>
-      </div>
-      <div className="method-note">
-        <h2>От практики — к своей партии</h2>
-        <p>
-          Занимайтесь небольшими порциями. После урока сыграйте спокойную партию с человеком, например 15+10, и
-          разберите один важный момент. Победы над ботом и прогресс курса не переводятся в рейтинг автоматически.
-        </p>
-        <Link to="/review" className="text-link">
+        <Link className="text-link" to="/strategy">
+          Стратегия и расчёт
+        </Link>
+        <Link className="text-link" to="/endgames">
+          Доиграть окончание
+        </Link>
+        <Link className="text-link" to="/review">
           Разобрать свою партию
         </Link>
-      </div>
+      </nav>
     </div>
   )
 }
@@ -161,7 +132,7 @@ function LessonSession({ lesson }: { lesson: Lesson }) {
     if (answer.status !== 'revealed') logActivity('tactics')
   }
   return (
-    <div className="studio-page">
+    <div className="studio-page curriculum-session">
       <Link to="/learn" className="breadcrumb">
         Учебный маршрут / {chapter.title}
       </Link>
@@ -175,14 +146,11 @@ function LessonSession({ lesson }: { lesson: Lesson }) {
           <h1>{lesson.title}</h1>
           <p>{lesson.summary}</p>
         </div>
-        <span className="chapter-icon" style={{ color: chapter.color }}>
-          <AcademyIcon name={chapter.icon} size={28} />
-        </span>
       </div>
       {!started ? (
         <div className="lesson-intro">
           <section className="theory-card">
-            <span className="eyebrow">Сначала — одна идея</span>
+            <h2>Идея урока</h2>
             {lesson.ideas.map((idea) => (
               <p key={idea}>{idea}</p>
             ))}
@@ -198,14 +166,12 @@ function LessonSession({ lesson }: { lesson: Lesson }) {
             </button>
           </section>
           <aside className="lesson-preview">
-            <span className="eyebrow">Как проходит урок</span>
-            <h2>Понятно. На практике.</h2>
+            <h2>За доской</h2>
             <ol>
               <li>Разберите учебную позицию</li>
-              <li>Выберите ответ или сделайте ход</li>
-              <li>Проверьте идею за другой цвет</li>
+              <li>Сделайте ход и проверьте идею</li>
+              <li>Разберите ответ соперника</li>
             </ol>
-            <p>Можно ошибаться и брать подсказки. Самостоятельный результат сохранится отдельно.</p>
             <span className="lesson-resume">
               Уже решено: {lessonState(lesson.id, progress).solved} из {lesson.drills.length}
             </span>

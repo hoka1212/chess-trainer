@@ -1,5 +1,5 @@
 import { Chess, type Move } from 'chess.js'
-import { ALL_DRILLS, LESSONS, type Drill, type MoveDrill, type Skill } from '../data/academy'
+import { ALL_DRILLS, LESSONS, type MoveDrill, type Skill } from '../data/academy'
 import { createStore, dayKey } from './storage'
 
 export type AnswerStatus = 'independent' | 'assisted' | 'revealed'
@@ -151,6 +151,7 @@ export function assessMove(
   }
   let correct = false
   if (drill.goal === 'mate' && ply === drill.line.length - 1) correct = board.isCheckmate()
+  else if (drill.goal === 'stalemate' && ply === drill.line.length - 1) correct = board.isStalemate()
   else if (drill.goal === 'check')
     correct = true // Legal moves have already removed the moving side's check.
   else if (drill.goal === 'safe-knight') {
@@ -162,10 +163,15 @@ export function assessMove(
   }
   return { legal: true, correct, board, move }
 }
-export function incorrectMoveMessage(drill: MoveDrill, after: Chess, move: Move) {
-  if (drill.goal === 'mate') {
+export function incorrectMoveMessage(drill: MoveDrill, after: Chess, move: Move, ply: number) {
+  if (drill.goal === 'mate' && ply === drill.line.length - 1) {
     if (!after.inCheck()) return 'Этот ход не даёт шаха. Для мата королю нужен шах и ни одного легального ответа.'
     return `Это шах, но ещё не мат: у соперника есть ответ ${after.moves()[0]}. Попробуйте закрыть все выходы.`
+  }
+  if (drill.goal === 'stalemate' && ply === drill.line.length - 1) {
+    return after.inCheck()
+      ? 'Этот ход даёт шах. Для пата нужны отсутствие шаха и ни одного легального хода у соперника.'
+      : 'У соперника остался легальный ход. Попробуйте закрыть все поля отхода.'
   }
   const recapture = after.moves({ verbose: true }).find((m) => m.to === move.to && m.captured)
   if (recapture)
@@ -188,11 +194,7 @@ export function skillScores(data: LearningData) {
     }),
   ) as Record<Skill, number>
 }
-export function drillLabel(drill: Drill) {
-  return drill.kind === 'choice' ? 'Выберите ответ' : 'Сделайте ход на доске'
-}
-
-export function practiceDrill(drill: Drill): Drill {
+export function practiceDrill(drill: MoveDrill): MoveDrill {
   if (
     ['knight-fork', 'pawn-fork', 'queen-double', 'rook-skewer', 'discovered', 'final-combination'].some((id) =>
       drill.id.startsWith(id),

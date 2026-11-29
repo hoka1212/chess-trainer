@@ -1,0 +1,376 @@
+/* Обложки и полосы разделов */
+.editorial-home {
+  --cover-side: max(24px, 3vw, calc((100vw - 1210px) / 2));
+}
+
+.site-main:has(.editorial-home) {
+  padding-top: 0;
+}
+
+.editorial-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(405px, 38vw, 535px);
+  margin-inline: calc(-1 * var(--cover-side));
+  padding: clamp(38px, 5.8vw, 86px) var(--cover-side);
+  overflow: hidden;
+  border-bottom: 1px solid var(--rule);
+  background: #ede3d2;
+}
+
+.editorial-cover-copy {
+  position: relative;
+  z-index: 1;
+  max-width: min(510px, 49vw);
+}
+.editorial-cover-copy .work-kicker {
+  margin-bottom: 16px;
+  color: #634323;
+}
+.editorial-cover h1 {
+  max-width: 9.8ch;
+  font-size: clamp(3.1rem, 6.4vw, 6.15rem);
+  font-weight: 580;
+  line-height: 0.98;
+  letter-spacing: -0.065em;
+}
+.editorial-cover h1 em {
+  display: block;
+  color: var(--green);
+  font-weight: 510;
+}
+.editorial-cover-lead {
+  max-width: 38ch;
+  margin-top: 22px;
+  color: var(--color-muted);
+  font-size: clamp(1.02rem, 1.5vw, 1.2rem);
+  line-height: 1.52;
+}
+.editorial-cover .work-toolbar {
+  gap: 12px 19px;
+  margin-top: 25px;
+}
+.editorial-cover .work-button {
+  min-height: 48px;
+  padding-inline: 17px;
+  font-size: 1rem;
+}
+.editorial-cover-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.editorial-cover-photo {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-end: 0;
+  object-fit: cover;
+  object-position: 62% 52%;
+  width: 63%;
+  height: 100%;
+  filter: sepia(0.13) contrast(0.99);
+  mask-image: linear-gradient(to right, transparent 0%, #000 30%);
+}
+
+.editorial-section {
+  margin-top: clamp(32px, 5vw, 60px);
+}
+.editorial-study {
+  margin-top: clamp(24px, 3.6vw, 44px);
+}
+.editorial-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+  margin-bottom: 14px;
+}
+.editorial-home .editorial-section-head h2 {
+  font-size: clamp(1.65rem, 3.2vw, 2.65rem);
+  font-weight: 580;
+}
+.editorial-study-links,
+.editorial-opening-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--rule);
+}
+.editorial-study-links > a,
+.editorial-opening-list > a {
+  min-width: 0;
+  display: grid;
+  position: relative;
+  align-items: start;
+  gap: 7px 11px;
+  padding: 19px 20px;
+  transition: background-color 150ms ease;
+}
+.editorial-study-links > a {
+  grid-template-columns: auto 1fr auto;
+}
+.editorial-opening-list > a {
+  min-height: 150px;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  column-gap: 5px;
+}
+.editorial-study-links > a + a,
+.editorial-opening-list > a + a {
+  border-inline-start: 1px solid var(--rule);
+}
+.editorial-study-links > a:first-child,
+.editorial-opening-list > a:first-child {
+  padding-inline-start: 10px;
+}
+.editorial-study-links > a:hover,
+.editorial-opening-list > a:hover {
+  background: var(--color-surface-2);
+}
+.editorial-study-links > a svg,
+.editorial-opening-list > a > svg {
+  color: var(--brass);
+  margin-top: 3px;
+}
+.editorial-study-links > a svg:last-child,
+.editorial-opening-list > a > svg {
+  color: var(--green);
+}
+.editorial-study-links h3,
+.editorial-opening-list h3 {
+  font-size: clamp(1.06rem, 1.8vw, 1.4rem);
+  font-weight: 590;
+}
+.editorial-study-links p,
+.editorial-opening-list p {
+  color: var(--color-muted);
+  font-size: 1rem;
+  line-height: 1.42;
+}
+.editorial-study-links p {
+  margin-top: 4px;
+}
+.editorial-opening-side {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  font-weight: 670;
+  letter-spacing: 0.085em;
+  color: var(--brass);
+  text-transform: uppercase;
+}
+.editorial-opening-list > a > svg {
+  grid-column: 2;
+  grid-row: 2;
+}
+.editorial-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  color: var(--green);
+  border-block-start: 1px solid var(--rule);
+  gap: 5px 12px;
+  padding: 12px 10px;
+}
+.editorial-resume:hover {
+  background: var(--study-selection);
+}
+.editorial-resume > svg:last-child {
+  margin-inline-start: auto;
+}
+
+.editorial-plate {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  align-items: center;
+  margin-top: clamp(38px, 6vw, 78px);
+  min-height: 272px;
+  background: var(--forest);
+  color: var(--cream);
+  overflow: hidden;
+}
+.editorial-plate img {
+  z-index: -1;
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 59%;
+  object-fit: cover;
+  object-position: 58% 52%;
+  filter: saturate(0.81);
+  mask-image: linear-gradient(to right, transparent, #000 42%);
+}
+.editorial-plate-copy {
+  width: min(53%, 530px);
+  padding: clamp(22px, 4vw, 52px);
+}
+.editorial-plate-copy h2 {
+  font-size: clamp(1.75rem, 3.5vw, 2.72rem);
+  font-weight: 590;
+}
+.editorial-plate-copy p {
+  max-width: 39ch;
+  margin: 11px 0 18px;
+  color: #e8e4d5;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+.editorial-plate .work-button.outline {
+  color: var(--cream);
+  border-color: #9ba38d;
+}
+.editorial-plate .work-button.outline:hover:not(:disabled) {
+  background: var(--nav-hover);
+}
+
+/* Длинные тексты и инструменты используют те же набор и поля, что уроки. */
+.studio-page h1,
+.studio-page h2,
+.studio-page h3,
+.settings-page h1,
+.settings-page h2 {
+  font-family: var(--font-editorial);
+  letter-spacing: -0.034em;
+}
+.studio-page h1,
+.studio-page h2 {
+  font-weight: 610;
+}
+.studio-heading p,
+.lesson-intro p,
+.lesson-preview p {
+  text-wrap: pretty;
+}
+.editorial-review-cover {
+  position: relative;
+  isolation: isolate;
+  min-height: 165px;
+  overflow: hidden;
+  align-items: center;
+  padding: 22px 28px;
+  border-block: 1px solid var(--rule);
+  background: var(--color-surface-2);
+}
+.editorial-review-cover > div {
+  max-width: min(570px, 58%);
+}
+.editorial-review-cover > img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 53%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 61%;
+  mask-image: linear-gradient(to right, transparent, #000 44%);
+  filter: saturate(0.82);
+}
+@media (min-width: 791px) {
+  .site-navigation > a > svg {
+    display: none;
+  }
+  .site-navigation > a {
+    border-radius: 5px;
+    font-size: 1rem;
+    padding-inline: 14px;
+  }
+  .site-brand {
+    border-inline-end: 1px solid #f8eed74a;
+    padding-inline-end: clamp(15px, 3.1vw, 45px);
+  }
+}
+@media (min-width: 791px) and (max-height: 780px) {
+  .editorial-cover {
+    min-height: 420px;
+    padding-block: 42px;
+  }
+}
+@media (max-width: 790px) {
+  .editorial-home {
+    --cover-side: 17px;
+  }
+  .editorial-study-links > a,
+  .editorial-opening-list > a {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .editorial-cover {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-top: 34px;
+    padding-bottom: 0;
+  }
+  .editorial-cover-copy {
+    max-width: 100%;
+  }
+  .editorial-cover h1 {
+    font-size: clamp(3.2rem, 10.3vw, 4.6rem);
+  }
+  .editorial-cover-lead {
+    margin-top: 17px;
+  }
+  .editorial-cover .work-toolbar {
+    margin-top: 18px;
+  }
+  .editorial-cover-photo {
+    position: relative;
+    inset: auto;
+    width: calc(100% + 2 * var(--cover-side));
+    max-width: none;
+    height: clamp(185px, 50vw, 290px);
+    margin-inline: calc(-1 * var(--cover-side));
+    margin-top: 5px;
+    object-position: 54% 45%;
+    mask-image: linear-gradient(to bottom, transparent, #000 27%);
+  }
+  .editorial-study-links,
+  .editorial-opening-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editorial-study-links > a,
+  .editorial-study-links > a:first-child,
+  .editorial-opening-list > a,
+  .editorial-opening-list > a:first-child {
+    padding: 13px 9px;
+    min-height: 0;
+  }
+  .editorial-study-links > a + a,
+  .editorial-opening-list > a + a {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--rule);
+  }
+  .editorial-plate {
+    min-height: 350px;
+    align-items: end;
+  }
+  .editorial-plate img {
+    inset: 0 0 auto;
+    height: 65%;
+    width: 100%;
+    object-position: 53% 57%;
+    mask-image: linear-gradient(to top, transparent, #000 57%);
+  }
+  .editorial-plate-copy {
+    padding: 20px;
+    padding-top: 153px;
+    width: 100%;
+  }
+  .editorial-review-cover {
+    padding: 14px 12px;
+    min-height: 110px;
+  }
+  .editorial-review-cover > div {
+    max-width: 100%;
+  }
+  .editorial-review-cover > img {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .editorial-home {
+    --cover-side: 10px;
+  }
+}

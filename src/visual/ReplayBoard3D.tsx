@@ -43,7 +43,7 @@ horse.bezierCurveTo(0.17, 0.88, 0.29, 0.64, 0.24, 0.27)
 horse.closePath()
 
 const finish = (white: boolean) => ({
-  color: white ? '#e9ddc4' : '#485765',
+  color: white ? '#f1dfbe' : '#453629',
   roughness: white ? 0.46 : 0.38,
   metalness: white ? 0.08 : 0.2,
 })
@@ -157,7 +157,7 @@ export default function ReplayBoard3D({ board, orientation }: { board: Chess; or
       const highlight = last && (last.from === square || last.to === square)
       const inCheck = check && piece?.type === 'k' && piece.color === turn
       const dark = (row + file) % 2
-      const paint = inCheck ? (mate ? '#d35464' : '#c98a59') : highlight ? '#95ad65' : dark ? '#557073' : '#c5d3c9'
+      const paint = inCheck ? (mate ? '#d35464' : '#c98a59') : highlight ? '#97a369' : dark ? '#9e7048' : '#efdbb5'
       return { piece, square, row, file, paint }
     })
   }, [board])
@@ -201,12 +201,12 @@ export default function ReplayBoard3D({ board, orientation }: { board: Chess; or
             <Suspense fallback={null}>
               <Camera view={view} revision={revision} />
               <ambientLight intensity={1.05} />
-              <hemisphereLight color="#e0faf7" groundColor="#565045" intensity={1.45} />
+              <hemisphereLight color="#ffedd2" groundColor="#5b5041" intensity={1.45} />
               <directionalLight position={[5, 10, -3]} color="#f8eace" intensity={1.75} />
               <group rotation={[0, orientation === 'black' ? Math.PI : 0, 0]}>
                 <mesh position={[0, -0.16, 0]}>
                   <boxGeometry args={[8.35, 0.34, 8.35]} />
-                  <meshStandardMaterial color="#142326" roughness={0.56} metalness={0.25} />
+                  <meshStandardMaterial color="#513522" roughness={0.63} metalness={0.12} />
                 </mesh>
                 {tiles.map(({ piece, square, row, file, paint }) => (
                   <group key={square} position={[file - 3.5, 0, row - 3.5]}>

@@ -1,6 +1,6 @@
 import { Chess, type Move } from 'chess.js'
 import {
-  ArrowLeft,
+  ArrowRight,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -52,6 +52,7 @@ import { moveLabel, ruSan } from '../lib/pgn'
 import { describeMoment } from '../lib/review'
 import { useStore } from '../lib/storage'
 import { botGameStore } from '../store'
+import '../opening-editorial.css'
 
 type Tab = 'moves' | 'plans' | 'games' | 'practice' | 'coverage' | 'tactics'
 const TABS: { id: Tab; name: string; icon: typeof GitBranch }[] = [
@@ -203,11 +204,17 @@ function Studio({ course }: { course: Course }) {
   const savedPositions = Object.entries(saved.positions).filter(
     ([key]) => key.startsWith(course.id + '/') && saved.moves[key],
   )
+  const introduction =
+    ply === seed.length && path.every((move, index) => move === seed[index]) ? OPENING_PLANS[course.id]?.[0] : undefined
   return (
-    <div className="work-page opening-work">
-      <Link className="work-back" to="/openings">
-        <ArrowLeft size={16} /> Все дебюты
-      </Link>
+    <div className="work-page opening-work opening-studio-editorial">
+      <nav className="opening-breadcrumb" aria-label="Путь к дебюту">
+        <Link className="work-back" to="/openings">
+          Все дебюты
+        </Link>
+        <ChevronRight size={14} aria-hidden="true" />
+        <span aria-current="page">{course.name}</span>
+      </nav>
       <header className="work-heading opening-heading">
         <div>
           <p className="work-kicker">
@@ -225,7 +232,7 @@ function Studio({ course }: { course: Course }) {
           <Bookmark size={17} fill={favourite ? 'currentColor' : 'none'} /> {favourite ? 'В репертуаре' : 'В репертуар'}
         </button>
       </header>
-      <nav aria-label="Разделы дебюта" className="work-tabs">
+      <nav aria-label="Разделы дебюта" className="work-tabs opening-editorial-tabs">
         {TABS.map(({ id, name, icon: Icon }) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => chooseTab(id)}>
             <Icon size={18} />
@@ -234,7 +241,7 @@ function Studio({ course }: { course: Course }) {
         ))}
       </nav>
       {tab === 'moves' && (
-        <div className="work-split opening-split">
+        <div className="work-split opening-split opening-reading-layout">
           <section className="opening-board-column work-branch-landing" id="opening-board-top" tabIndex={-1}>
             <StudyBoard
               board={board}
@@ -261,26 +268,18 @@ function Studio({ course }: { course: Course }) {
             </div>
           </section>
           <div className="opening-side">
-            <details className="work-panel work-details opening-lines">
-              <summary>
-                <GitBranch size={18} /> Перейти к учебной ветке <span>{course.lines.length}</span>
-              </summary>
-              <div className="work-line-list">
-                {course.lines.map((line) => (
-                  <button
-                    key={line.key}
-                    onClick={(event) => {
-                      go(line.moves.map(toUci))
-                      event.currentTarget.closest('details')?.removeAttribute('open')
-                      focusOpeningSection('opening-board-top', window.matchMedia('(max-width: 620px)').matches)
-                    }}
-                  >
-                    <span>{line.name}</span>
-                    <small>{Math.ceil(line.moves.length / 2)} ходов</small>
-                  </button>
-                ))}
-              </div>
-            </details>
+            {introduction && (
+              <section className="opening-plan-preview" aria-labelledby="opening-plan-title">
+                <p className="work-kicker">План дебюта</p>
+                <h2 id="opening-plan-title">{introduction.title}</h2>
+                <p>
+                  {introduction.own} {introduction.opponent}
+                </p>
+                <button className="work-link" onClick={() => chooseTab('plans')}>
+                  Разобрать планы <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              </section>
+            )}
             <MoveChoices
               key={positionKey(fen)}
               board={board}
@@ -296,6 +295,26 @@ function Studio({ course }: { course: Course }) {
                 chooseTab('games')
               }}
             />
+            <details className="work-panel work-details opening-lines">
+              <summary>
+                <GitBranch size={17} aria-hidden="true" /> Перейти к учебной ветке <span>{course.lines.length}</span>
+              </summary>
+              <div className="work-line-list">
+                {course.lines.map((line) => (
+                  <button
+                    key={line.key}
+                    onClick={(event) => {
+                      go(line.moves.map(toUci))
+                      event.currentTarget.closest('details')?.removeAttribute('open')
+                      focusOpeningSection('opening-board-top', window.matchMedia('(max-width: 720px)').matches)
+                    }}
+                  >
+                    <span>{line.name}</span>
+                    <small>{Math.ceil(line.moves.length / 2)} ходов</small>
+                  </button>
+                ))}
+              </div>
+            </details>
             {!!savedPositions.length && (
               <details className="work-panel work-details" open>
                 <summary>
@@ -594,18 +613,12 @@ function MoveChoices({
     >
       <div className="work-panel-header">
         <div>
-          <h2 id="opening-next-move-title">Что сыграть дальше?</h2>
+          <h2 id="opening-next-move-title">Продолжения</h2>
           <p aria-live="polite">
             {last ? `После ${moveLabel(path.length - 1, last.san)}` : 'Начальная позиция'}
             {!board.isGameOver() && (board.turn() === 'w' ? ' · ход белых' : ' · ход чёрных')}
           </p>
-          {live?.opening && (
-            <p>
-              {live.opening.eco} · {live.opening.name}
-            </p>
-          )}
         </div>
-        <GitBranch size={23} />
         <button
           type="button"
           className="work-button outline small back-to-board"
@@ -622,34 +635,6 @@ function MoveChoices({
             .find((m) => positionKey(m.fenBefore) === positionKey(previous.fen()) && toUci(m) === toUci(last))?.comment
           return comment ? <p className="work-tip">{comment}</p> : null
         })()}
-      <div className="database-controls">
-        <label>
-          База партий
-          <select
-            value={database ? 'masters' : ''}
-            onChange={(e) => {
-              setState(undefined)
-              onDatabase(e.target.value === 'masters')
-            }}
-          >
-            <option value="">Только локальные варианты</option>
-            <option value="masters">Партии мастеров</option>
-          </select>
-        </label>
-        <button
-          className="work-button outline small"
-          disabled={calculating || board.isGameOver()}
-          onClick={() => void runEngine()}
-        >
-          <Sparkles size={16} />
-          {calculating ? 'Считаем…' : 'Расчёт ходов'}
-        </button>
-      </div>
-      {database && !board.isGameOver() && !state && (
-        <p className="work-muted" role="status">
-          Загружаем партии…
-        </p>
-      )}
       {database && state?.status === 'error' && (
         <p className="work-muted" role="status">
           {state.message}{' '}
@@ -662,13 +647,6 @@ function MoveChoices({
           >
             Повторить
           </button>
-        </p>
-      )}
-      {live && (
-        <p className="work-muted">
-          {count(live)
-            ? count(live).toLocaleString('ru-RU') + ' партий из этой позиции'
-            : 'Этой позиции в выбранной базе нет'}
         </p>
       )}
       {error && (
@@ -699,20 +677,21 @@ function MoveChoices({
                 onClick={() => {
                   if (onMove(uci)) {
                     requestAnimationFrame(() =>
-                      focusOpeningSection('opening-next-move', window.matchMedia('(max-width: 620px)').matches),
+                      focusOpeningSection('opening-next-move', window.matchMedia('(max-width: 720px)').matches),
                     )
                   }
                 }}
               >
                 <strong>{notation(move.san)}</strong>
-                <span className="branch-source" title={source?.label}>
-                  {source
-                    ? SOURCE[source.source]
-                    : stats
-                      ? 'База партий'
-                      : score !== undefined
-                        ? 'Расчёт'
-                        : 'Легальный ход'}
+                <span className="branch-source" title={source?.comment ?? source?.label}>
+                  {source?.comment ??
+                    (source
+                      ? SOURCE[source.source]
+                      : stats
+                        ? 'База партий'
+                        : score !== undefined
+                          ? 'Расчёт'
+                          : 'Легальный ход')}
                 </span>
                 {score !== undefined && (
                   <small className="branch-score">
@@ -775,6 +754,54 @@ function MoveChoices({
       {!!scores.size && (
         <p className="work-muted">Оценка в пешках с точки зрения стороны, чей ход. Это короткий расчёт.</p>
       )}
+      <details className="work-details opening-sources">
+        <summary>База партий и расчёт</summary>
+        <div className="database-controls">
+          <label>
+            База партий
+            <select
+              value={database ? 'masters' : ''}
+              onChange={(e) => {
+                setState(undefined)
+                onDatabase(e.target.value === 'masters')
+              }}
+            >
+              <option value="">Только локальные варианты</option>
+              <option value="masters">Партии мастеров</option>
+            </select>
+          </label>
+          <button
+            className="work-button outline small"
+            disabled={calculating || board.isGameOver()}
+            onClick={() => void runEngine()}
+          >
+            <Sparkles size={16} aria-hidden="true" />
+            {calculating ? 'Считаем…' : 'Расчёт ходов'}
+          </button>
+        </div>
+        {database && !board.isGameOver() && !state && (
+          <p className="work-muted" role="status">
+            Загружаем партии…
+          </p>
+        )}
+        {live?.opening && (
+          <p className="work-muted">
+            {live.opening.eco} · {live.opening.name}
+          </p>
+        )}
+        {live && (
+          <p className="work-muted">
+            {count(live)
+              ? count(live).toLocaleString('ru-RU') + ' партий из этой позиции'
+              : 'Этой позиции в выбранной базе нет'}
+          </p>
+        )}
+        {database && (
+          <a className="work-source" href="https://lichess.org/analysis#explorer" target="_blank" rel="noreferrer">
+            Источник статистики — Lichess
+          </a>
+        )}
+      </details>
       {live && !!live.topGames?.length && (
         <details className="work-details database-games">
           <summary>Партии из этой позиции</summary>
@@ -790,11 +817,6 @@ function MoveChoices({
           ))}
           {gameError && <p role="status">{gameError}</p>}
         </details>
-      )}
-      {database && (
-        <a className="work-source" href="https://lichess.org/analysis#explorer" target="_blank" rel="noreferrer">
-          Источник статистики — Lichess
-        </a>
       )}
     </section>
   )
@@ -911,24 +933,24 @@ function ModelPanel({
   const game = games.find((g) => g.id === id) ?? games[0]
   return (
     <div>
-      <div className="work-panel model-list">
-        <h2>Полные партии</h2>
-        <p className="work-muted">
-          Выберите партию и перейдите к решающим позициям. Сначала предложите свой ход, потом сравните с записью.
-        </p>
-        <div className="model-select">
-          {games.map((item) => (
-            <button key={item.id} className={item.id === game?.id ? 'active' : ''} onClick={() => setId(item.id)}>
-              <strong>
-                {item.white} — {item.black}
-              </strong>
-              <span>
-                {item.year} · {item.result}
-                {MODEL_STOPS[item.id] ? ' · С пояснениями' : ''}
-              </span>
-            </button>
-          ))}
+      <div className="work-panel model-list editorial-model-list">
+        <div>
+          <h2>Полные партии</h2>
+          <p className="work-muted">В ключевых позициях предложите ход на доске, затем сравните его с партией.</p>
         </div>
+        {game && (
+          <label className="work-field">
+            Партия
+            <select value={game.id} onChange={(event) => setId(event.target.value)}>
+              {games.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.white} — {item.black} · {item.year} · {item.result}
+                  {MODEL_STOPS[item.id] ? ' · С пояснениями' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {!game && (
           <p role="status">
             {loadState === 'loading'

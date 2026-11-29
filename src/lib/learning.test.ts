@@ -14,7 +14,7 @@ describe('Learning progress and review', () => {
     const again = recordAnswer(data, { id, status: 'independent', mistakes: 0 }, now + 60_000)
     expect(again.drills[id].independent).toBe(0)
   })
-  it('requires spaced independent attempts rather than repeatedly clicking the same answer', () => {
+  it('requires spaced independent attempts rather than repeating the same move immediately', () => {
     let data = recordAnswer(EMPTY_LEARNING, { id, status: 'independent', mistakes: 0 }, now)
     data = recordAnswer(data, { id, status: 'independent', mistakes: 0 }, now + 60_000)
     expect(data.drills[id].independent).toBe(1)
