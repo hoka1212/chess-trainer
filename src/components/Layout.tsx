@@ -1,77 +1,70 @@
+import { BookOpen, Compass, House, LibraryBig, Menu, Puzzle, ScanSearch, Settings2, Swords, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
-import { useEffect } from 'react'
-import { AcademyIcon } from './AcademyIcons'
-import { learningStore, lessonState } from '../lib/learning'
-import { useStore } from '../lib/storage'
-import { LESSONS } from '../data/academy'
+
 const NAV = [
-  { to: '/', label: 'Мой день', short: 'День', icon: 'grid', end: true },
-  { to: '/learn', label: 'Учебный маршрут', short: 'Уроки', icon: 'book', end: false },
-  { to: '/practice', label: 'Практика', short: 'Задачи', icon: 'spark', end: false },
-  { to: '/play', label: 'Игра с ботом', short: 'Партия', icon: 'crown', end: false },
-  { to: '/review', label: 'Разбор партии', short: 'Разбор', icon: 'compass', end: false },
-  { to: '/tools', label: 'Библиотека и настройки', short: 'Ещё', icon: 'grid', end: false },
+  { to: '/', label: 'Главная', icon: House, group: [] },
+  { to: '/learn', label: 'Уроки', icon: BookOpen, group: ['/strategy'] },
+  { to: '/openings', label: 'Дебюты', icon: LibraryBig, group: [] },
+  { to: '/practice', label: 'Практика', icon: Puzzle, group: ['/endgames', '/coordinates'] },
+  { to: '/play', label: 'Играть', icon: Swords, group: [] },
+  { to: '/review', label: 'Разбор', icon: ScanSearch, group: [] },
 ]
+
 export function Layout() {
   const { pathname } = useLocation()
-  const data = useStore(learningStore)
-  const complete = LESSONS.filter((l) => lessonState(l.id, data).complete).length
+  const [menuFor, setMenuFor] = useState<string>()
+  const menu = pathname === menuFor
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
-  const extra = ['/openings', '/coordinates', '/settings', '/endgames'].some((p) => pathname.startsWith(p))
   return (
-    <div className="app-shell">
-      <aside className="app-sidebar">
-        <NavLink to="/" className="studio-brand">
-          <span className="brand-mark">
-            <AcademyIcon name="crown" size={29} />
-          </span>
-          <span>
+    <div className="site-shell">
+      <header className="site-header">
+        <div className="site-header-inner">
+          <NavLink to="/" className="site-brand">
+            <span aria-hidden="true">♞</span>
             <strong>Ход за ходом</strong>
-            <small>Шахматная мастерская</small>
-          </span>
-        </NavLink>
-        <span className="sidebar-caption">Ваша практика</span>
-        <nav className="desktop-navigation" aria-label="Основная навигация">
-          {NAV.map(({ to, label, icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                `desktop-nav-item ${isActive || (to === '/tools' && extra) ? 'nav-active' : ''}`
-              }
-            >
-              <AcademyIcon name={icon} size={21} />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-progress">
-            <span>Маленькие шаги каждый день</span>
-            <strong>
-              {complete} <small>из 24 уроков</small>
-            </strong>
-            <div className="skill-bar">
-              <span style={{ width: `${(complete / 24) * 100}%` }} />
-            </div>
-          </div>
-          <p>Прогресс хранится в этом браузере.</p>
-          <NavLink to="/settings" className="sidebar-backup">
-            Сохранить резервную копию
           </NavLink>
+          <nav className="site-navigation" aria-label="Основная навигация" data-open={menu}>
+            {NAV.map(({ to, label, icon: Icon, group }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === '/'}
+                onClick={() => setMenuFor(undefined)}
+                className={({ isActive }) =>
+                  isActive || group.some((prefix) => pathname.startsWith(prefix)) ? 'active' : ''
+                }
+              >
+                <Icon size={18} />
+                <span>{label}</span>
+              </NavLink>
+            ))}
+            <NavLink to="/tools" className="mobile-tools" onClick={() => setMenuFor(undefined)}>
+              <Compass size={18} /> Инструменты
+            </NavLink>
+            <NavLink to="/settings" className="mobile-tools" onClick={() => setMenuFor(undefined)}>
+              <Settings2 size={18} /> Настройки
+            </NavLink>
+          </nav>
+          <div className="site-actions">
+            <NavLink to="/tools" aria-label="Инструменты" title="Инструменты">
+              <Compass size={19} />
+            </NavLink>
+            <NavLink to="/settings" aria-label="Настройки" title="Настройки">
+              <Settings2 size={19} />
+            </NavLink>
+          </div>
+          <button
+            className="site-menu"
+            aria-expanded={menu}
+            aria-label={menu ? 'Закрыть меню' : 'Открыть меню'}
+            onClick={() => setMenuFor(menu ? undefined : pathname)}
+          >
+            {menu ? <X size={22} /> : <Menu size={22} />}
+          </button>
         </div>
-      </aside>
-      <header className="mobile-header">
-        <NavLink to="/" className="studio-brand">
-          <span className="brand-mark">
-            <AcademyIcon name="crown" size={23} />
-          </span>
-          <strong>Ход за ходом</strong>
-        </NavLink>
-        <span className="mobile-progress">{complete}/24 урока</span>
       </header>
       <a
         className="skip-content"
@@ -83,24 +76,9 @@ export function Layout() {
       >
         Перейти к содержанию
       </a>
-      <main id="main-content" className="app-main" tabIndex={-1}>
+      <main id="main-content" className="site-main" tabIndex={-1}>
         <Outlet />
       </main>
-      <nav className="mobile-navigation" aria-label="Мобильная навигация">
-        {NAV.map(({ to, short, icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              `mobile-nav-item ${isActive || (to === '/tools' && extra) ? 'nav-active' : ''}`
-            }
-          >
-            <AcademyIcon name={icon} size={21} />
-            <span>{short}</span>
-          </NavLink>
-        ))}
-      </nav>
     </div>
   )
 }

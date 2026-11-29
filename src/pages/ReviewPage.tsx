@@ -9,6 +9,7 @@ import { replay } from '../lib/botGame'
 import { learningStore, playSan } from '../lib/learning'
 import { ruSan } from '../lib/pgn'
 import { describeMoment, parseGame, type ReviewMoment } from '../lib/review'
+import { personalPositionId, personalStore, saveMoment } from '../lib/personalPractice'
 import { useStore } from '../lib/storage'
 import { botGameStore, logActivity } from '../store'
 
@@ -282,6 +283,8 @@ export function ReviewPage() {
   )
 }
 function MomentCard({ moment }: { moment: ReviewMoment }) {
+  const personal = useStore(personalStore)
+  const savedPosition = personal.some((item) => item.id === personalPositionId(moment))
   const [fen, setFen] = useState(moment.move.before)
   const [reveal, setReveal] = useState(false)
   const [trial, setTrial] = useState('')
@@ -353,6 +356,9 @@ function MomentCard({ moment }: { moment: ReviewMoment }) {
           >
             Вернуть позицию
           </button>
+          {savedPosition ? (
+            <Link className="studio-button secondary" to={`/practice/mine?position=${encodeURIComponent(personalPositionId(moment))}`}>Открыть сохранённую задачу</Link>
+          ) : <button className="studio-button secondary" onClick={() => saveMoment(moment)}>Сохранить как задачу</button>}
         </div>
         <Link className="text-link" to={`/learn/${LESSONS.find((l) => l.skill === moment.skill)!.id}`}>
           Повторить полезный навык

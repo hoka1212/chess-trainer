@@ -4,6 +4,8 @@ import type { LineProgress } from './lib/srs'
 import { createStore, dayKey, withDefaults } from './lib/storage'
 import { learningStore } from './lib/learning'
 import { endingStore } from './lib/endgames'
+import { openingStudioStore } from './lib/openingStudio'
+import { personalStore, strategyStore } from './lib/personalPractice'
 
 // ---------- Настройки ----------
 
@@ -155,6 +157,9 @@ export interface BotGameResult {
 }
 
 export interface BotGame {
+  /** Партия, начатая с позиции из дебютной или учебной записи. */
+  startPly?: number
+  positionName?: string
   id: number
   courseId: string | null
   color: 'w' | 'b'
@@ -246,4 +251,7 @@ export const ALL_STORES = [
   botStatsStore,
   learningStore,
   endingStore,
+  openingStudioStore,
+  personalStore,
+  strategyStore,
 ]

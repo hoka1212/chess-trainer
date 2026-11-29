@@ -7,6 +7,9 @@ import { ToolsPage } from './pages/ToolsPage'
 import { PracticePage } from './pages/PracticePage'
 const CoordinatesPage = lazy(() => import('./pages/CoordinatesPage').then((m) => ({ default: m.CoordinatesPage })))
 const CoursePage = lazy(() => import('./pages/CoursePage').then((m) => ({ default: m.CoursePage })))
+const OpeningStudioPage = lazy(() => import('./pages/OpeningStudioPage').then((m) => ({ default: m.OpeningStudioPage })))
+const StrategyPage = lazy(() => import('./pages/StrategyPage').then((m) => ({ default: m.StrategyPage })))
+const PersonalPracticePage = lazy(() => import('./pages/PersonalPracticePage').then((m) => ({ default: m.PersonalPracticePage })))
 const EditorPage = lazy(() => import('./pages/EditorPage').then((m) => ({ default: m.EditorPage })))
 const OpeningsPage = lazy(() => import('./pages/OpeningsPage').then((m) => ({ default: m.OpeningsPage })))
 const PlayPage = lazy(() => import('./pages/PlayPage').then((m) => ({ default: m.PlayPage })))
@@ -34,13 +37,17 @@ const router = createHashRouter([
       { path: 'learn', element: <AcademyPage /> },
       { path: 'learn/:lessonId', element: <LessonPage /> },
       { path: 'practice', element: <PracticePage /> },
+      { path: 'practice/mine', element: <PersonalPracticePage /> },
+      { path: 'strategy', element: <StrategyPage /> },
+      { path: 'strategy/:lessonId', element: <StrategyPage /> },
       { path: 'tools', element: <ToolsPage /> },
       { path: 'review', element: <ReviewPage /> },
       { path: 'endgames', element: <EndgamesPage /> },
       { path: 'coordinates', element: <CoordinatesPage /> },
       { path: 'openings', element: <OpeningsPage /> },
       { path: 'openings/new', element: <EditorPage /> },
-      { path: 'openings/:courseId', element: <CoursePage /> },
+      { path: 'openings/:courseId', element: <OpeningStudioPage /> },
+      { path: 'openings/:courseId/lines', element: <CoursePage /> },
       { path: 'openings/:courseId/edit', element: <EditorPage /> },
       { path: 'openings/:courseId/train', element: <TrainerPage /> },
       { path: 'play', element: <PlayPage /> },

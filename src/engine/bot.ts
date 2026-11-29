@@ -25,12 +25,14 @@ export type BotRequest =
   | { kind: 'deviate'; startFen: string; moves: string[]; level: BotLevel; exclude: string[] }
   /** Лучший ход движка (подсказка). */
   | { kind: 'best'; startFen: string; moves: string[]; timeMs: number }
+  | { kind: 'candidates'; startFen: string; moves: string[]; timeMs: number }
 
 export interface BotReply {
   /** Ход в формате UCI (e2e4, e7e8q). */
   move: string | null
   /** Оценка в сантипешках с точки зрения бота. */
   score: number
+  candidates?: { uci: string; score: number }[]
 }
 
 /**
@@ -146,6 +148,11 @@ export function runBot(req: BotRequest, random: () => number = Math.random): Bot
   if (req.kind === 'best') {
     const res = s.think(32, req.timeMs)
     return { move: res.move ? moveToUci(res.move) : null, score: res.score }
+  }
+
+  if (req.kind === 'candidates') {
+    const candidates = s.rootScores(5, req.timeMs).slice(0, 4).map((m) => ({ uci: moveToUci(m.move), score: m.score }))
+    return { move: candidates[0]?.uci ?? null, score: candidates[0]?.score ?? 0, candidates }
   }
 
   if (req.kind === 'deviate') {

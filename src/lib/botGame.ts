@@ -21,7 +21,7 @@ export const BEHAVIOURS: Record<BotBehaviour, { name: string; description: strin
 
 /** Есть ли незаконченная партия, в которой ученик уже сделал ход (её не стоит молча затирать). */
 export function botGameInProgress(game: BotGame | null): boolean {
-  return !!game && !game.result && game.moves.some((_, i) => moveColor(i) === game.color)
+  return !!game && !game.result && game.moves.some((_, i) => i >= (game.startPly ?? 0) && moveColor(i) === game.color)
 }
 
 /** Начинает новую партию с ботом с сохранёнными силой и поведением. */
@@ -32,6 +32,16 @@ export function startBotGame(courseId: string | null, color: 'w' | 'b') {
 }
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+export function startPositionGame(prefix: string[], color: 'w' | 'b', name: string) {
+  const board = new Chess()
+  const moves = prefix.map((uci): BotGameMove => ({ uci, san: board.move(uci).san, tag: 'free' }))
+  if (board.isGameOver()) return false
+  const prefs = botPrefsStore.get()
+  botGameStore.set({ id: Date.now(), courseId: null, color, level: prefs.level, behaviour: prefs.behaviour,
+    moves, startPly: moves.length, positionName: name, hints: 0, result: null })
+  return true
+}
 
 /** Чей ход с номером i (партии с ботом всегда начинаются с начальной позиции). */
 export function moveColor(index: number): 'w' | 'b' {

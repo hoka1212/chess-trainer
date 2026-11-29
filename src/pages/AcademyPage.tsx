@@ -37,6 +37,9 @@ export function AcademyPage() {
         <Link className="studio-button secondary" to="/practice?mode=diagnostic">
           Проверить основу
         </Link>
+        <Link className="studio-button secondary" to="/strategy">
+          Стратегия и расчёт
+        </Link>
       </div>
       <div className="chapter-list">
         {CHAPTERS.map((chapter) => {

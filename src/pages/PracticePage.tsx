@@ -58,6 +58,10 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
       <Link to="/" className="breadcrumb">
         Мой день / Практика
       </Link>
+      <div className="exercise-tools">
+        <Link className="studio-button secondary" to="/practice/mine">Задачи из моих партий</Link>
+        <Link className="studio-button secondary" to="/strategy">Стратегия и расчёт</Link>
+      </div>
       <div className="studio-heading">
         <div>
           <span className="eyebrow">

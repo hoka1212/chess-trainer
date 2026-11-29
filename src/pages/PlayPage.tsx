@@ -412,14 +412,15 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
     return true
   }
 
-  const hasUserMove = game.moves.some((_, i) => moveColor(i) === game.color)
+  const hasUserMove = game.moves.some((_, i) => i >= (game.startPly ?? 0) && moveColor(i) === game.color)
 
   const undo = () => {
     botGameStore.set((g) => {
       if (!g || g.id !== game.id || g.result) return g
       const moves = [...g.moves]
-      while (moves.length && moveColor(moves.length - 1) !== g.color) moves.pop()
-      moves.pop()
+      const start = g.startPly ?? 0
+      while (moves.length > start && moveColor(moves.length - 1) !== g.color) moves.pop()
+      if (moves.length > start) moves.pop()
       return { ...g, moves }
     })
     setUserNotice(null)
@@ -440,8 +441,8 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
   const newGame = () => {
     // В свободной партии со случайным цветом цвет разыгрывается заново.
     const color =
-      !game.courseId && botPrefsStore.get().freeColor === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : game.color
-    botGameStore.set({ ...game, id: Date.now(), color, moves: [], hints: 0, result: null })
+      !game.positionName && !game.courseId && botPrefsStore.get().freeColor === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : game.color
+    botGameStore.set({ ...game, id: Date.now(), color, moves: game.moves.slice(0, game.startPly ?? 0), hints: 0, result: null })
   }
 
   const showHint = async () => {
@@ -492,7 +493,7 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
 
   const badges = (
     <>
-      <Badge tone="info">{course ? course.name : game.courseId ? 'Курс удалён' : 'Свободная партия'}</Badge>
+      <Badge tone="info">{game.positionName ?? (course ? course.name : game.courseId ? 'Курс удалён' : 'Свободная партия')}</Badge>
       <Badge tone={game.color === 'w' ? 'white' : 'black'}>Вы за {game.color === 'w' ? 'белых' : 'чёрных'}</Badge>
       <Badge>{BOT_LEVELS[game.level].name}</Badge>
     </>

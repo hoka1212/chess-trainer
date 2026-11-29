@@ -1,227 +1,181 @@
-import { Chess } from 'chess.js'
-import { defaultPieces } from 'react-chessboard'
+import { ArrowRight, BookOpen, Brain, GitBranch, Play, ScanSearch, Target } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { CHAPTERS, LESSONS } from '../data/academy'
-import { AcademyIcon } from '../components/AcademyIcons'
-import { dueDrills, learningStore, lessonState, nextLesson, skillScores } from '../lib/learning'
+import { LESSONS } from '../data/academy'
+import { useCourses } from '../data'
+import { dueDrills, learningStore, lessonState, nextLesson } from '../lib/learning'
+import { openingStudioStore } from '../lib/openingStudio'
+import { personalStore } from '../lib/personalPractice'
 import { useStore } from '../lib/storage'
-import { activityStore, currentStreak } from '../store'
 
-function StudyDiagram() {
-  const board = new Chess(LESSONS[0].drills[0].fen)
-  return (
-    <div className="study-diagram" aria-hidden="true">
-      <div className="diagram-label">
-        <span className="diagram-token">Учимся замечать</span>
-        <span>Ход белых</span>
-      </div>
-      <div className="mini-board">
-        {board.board().flatMap((rank, r) =>
-          rank.map((piece, f) => {
-            const square = `${'abcdefgh'[f]}${8 - r}`
-            const render = piece ? defaultPieces[`${piece.color}${piece.type.toUpperCase()}`] : null
-            return (
-              <div
-                key={square}
-                className={`mini-square ${(r + f) % 2 ? 'mini-dark' : 'mini-light'} ${square === 'a5' || square === 'a1' ? 'mini-focus' : ''}`}
-              >
-                {render?.()}
-                {f === 0 && <span className="mini-rank">{8 - r}</span>}
-                {r === 7 && <span className="mini-file">{'abcdefgh'[f]}</span>}
-              </div>
-            )
-          }),
-        )}
-      </div>
-      <div className="diagram-caption">
-        <span className="diagram-caption-icon">
-          <AcademyIcon name="spark" size={18} />
-        </span>
-        <div>
-          <strong>Сначала найдите возможность.</strong>
-          <span>Какую фигуру можно взять без потерь?</span>
-        </div>
-      </div>
-    </div>
-  )
-}
+const FEATURED = [
+  { id: 'italian', symbol: '♗', tag: 'За белых', idea: 'Развитие фигур, спокойный центр и подготовка d4.' },
+  { id: 'london', symbol: '♙', tag: 'За белых', idea: 'Устойчивая расстановка и ответы на давление по центру.' },
+  { id: 'kings-indian', symbol: '♞', tag: 'За чёрных', idea: 'Контратака в закрытом центре и игра на разных флангах.' },
+]
+
 export function DashboardPage() {
   const data = useStore(learningStore)
-  const activity = useStore(activityStore)
+  const saved = useStore(openingStudioStore)
+  const personal = useStore(personalStore)
+  const courses = useCourses()
   const next = nextLesson(data)
-  const completed = LESSONS.filter((l) => lessonState(l.id, data).complete).length
-  const independent = Object.values(data.drills).filter((p) => p.independent > 0).length
+  const completed = LESSONS.filter((lesson) => lessonState(lesson.id, data).complete).length
   const due = dueDrills(data).length
-  const scores = skillScores(data)
-  const streak = currentStreak(activity)
+  const [now] = useState(Date.now)
+  const personalDue = personal.filter((item) => item.due <= now).length
+  const last = saved.last
+  const recent = last && courses.find((course) => course.id === last.courseId)
+  const resume =
+    recent && last ? `/openings/${recent.id}?position=${encodeURIComponent(last.moves.join(','))}` : undefined
   return (
-    <div className="studio-page dashboard-page">
-      <header className="day-heading">
-        <div>
-          <span className="eyebrow">Личная шахматная практика</span>
-          <h1>С каждым ходом — увереннее.</h1>
-        </div>
-        <span className="day-streak">
-          <AcademyIcon name="clock" size={18} />
-          {streak > 0 ? `Дней подряд: ${streak}` : 'В вашем темпе'}
-        </span>
-      </header>
-      <section className="learning-hero">
-        <div className="hero-copy">
-          <div className="hero-kicker">
-            <span className="small-pill">{completed ? 'Продолжаем маршрут' : 'Для тех, кто уже знает ходы фигур'}</span>
-            <span className="hero-time">
-              <AcademyIcon name="clock" size={15} />5 минут
-            </span>
-          </div>
-          <h2>
-            {completed ? (
-              next.title
-            ) : (
-              <>
-                Замечайте угрозы.
-                <br />
-                <em>Находите свой ход.</em>
-              </>
-            )}
-          </h2>
+    <div className="work-page home-work">
+      <section className="home-hero">
+        <div className="home-hero-copy">
+          <p className="work-kicker">Шахматная школа</p>
+          <h1>
+            Понимайте,
+            <br />
+            зачем ходите<span>.</span>
+          </h1>
           <p>
-            {completed
-              ? next.summary
-              : 'Шаг за шагом учитесь сохранять фигуры, видеть тактику и доводить перевес до победы. С понятными объяснениями и практикой на доске.'}
+            Разбирайте дебюты до миттельшпиля, находите планы и проверяйте их за доской. Для тех, кто уже знает правила
+            игры.
           </p>
-          <div className="hero-actions">
-            <Link className="studio-button" to={`/learn/${next.id}`}>
+          <div className="work-toolbar">
+            <Link className="work-button" to="/openings">
+              Изучать дебюты <ArrowRight size={18} />
+            </Link>
+            <Link className="work-button outline" to={`/learn/${next.id}`}>
               {completed ? 'Продолжить обучение' : 'Начать первый урок'}
             </Link>
-            <Link className="text-button" to="/practice?mode=diagnostic">
-              {data.diagnosticAt ? 'Повторить проверку' : 'Сначала проверить основу'}
-            </Link>
-          </div>
-          <div className="hero-footnote">
-            <AcademyIcon name="check" size={16} />
-            Без таймера · с разбором ошибок · прогресс сохраняется
           </div>
         </div>
-        <StudyDiagram />
+        <div className="home-hero-picture">
+          <img
+            alt=""
+            fetchPriority="high"
+            width="1120"
+            height="747"
+            src={import.meta.env.BASE_URL + 'study-chess.webp'}
+          />
+        </div>
       </section>
-      <div className="dashboard-stats">
-        <div>
-          <span>Учебный маршрут</span>
-          <strong>
-            {completed}
-            <small> / 24 урока</small>
-          </strong>
-          <div className="skill-bar">
-            <span style={{ width: `${(completed / 24) * 100}%` }} />
-          </div>
-        </div>
-        <div>
-          <span>Самостоятельно решено</span>
-          <strong>
-            {independent}
-            <small> / 72 задания</small>
-          </strong>
-          <p>Без подсказок и ошибок</p>
-        </div>
-        <div>
-          <span>Пора повторить</span>
-          <strong>
-            {due}
-            <small> позиций</small>
-          </strong>
-          {due ? (
-            <Link to="/practice?mode=review" className="text-link">
-              Закрепить навык
-            </Link>
-          ) : (
-            <p>Повторения появятся после практики</p>
-          )}
-        </div>
-      </div>
-      <section className="today-section">
-        <div className="section-heading">
+
+      {resume && (
+        <Link className="home-resume" to={resume}>
+          <span>
+            <Play size={17} />
+          </span>
           <div>
-            <span className="eyebrow">Небольшая привычка, большой смысл</span>
-            <h2>Ваше занятие на сегодня</h2>
+            <small>Продолжить с последней позиции</small>
+            <strong>{recent?.name}</strong>
           </div>
-          <span className="quiet-label">Около 15 минут</span>
-        </div>
-        <div className="daily-grid">
-          <Link className="daily-card" to={`/learn/${next.id}`}>
-            <span className="daily-icon">
-              <AcademyIcon name="book" size={24} />
-            </span>
-            <span className="daily-time">5 минут</span>
-            <h3>{next.title}</h3>
-            <p>Короткая идея и три задания на доске.</p>
-            <span className="daily-link">{completed ? 'Продолжить урок' : 'Разобрать идею'}</span>
-          </Link>
-          <Link className="daily-card" to={due ? '/practice?mode=review' : '/practice'}>
-            <span className="daily-icon violet">
-              <AcademyIcon name={due ? 'repeat' : 'spark'} size={24} />
-            </span>
-            <span className="daily-time">5 минут</span>
-            <h3>{due ? 'Вспомнить сложное' : 'Проверить себя'}</h3>
-            <p>{due ? 'Вернитесь к позициям, которым нужно внимание.' : 'Смешанные задачи: определите идею сами.'}</p>
-            <span className="daily-link">Начать практику</span>
-          </Link>
-          <Link className="daily-card" to="/review">
-            <span className="daily-icon amber">
-              <AcademyIcon name="compass" size={24} />
-            </span>
-            <span className="daily-time">5 минут</span>
-            <h3>Понять свою партию</h3>
-            <p>Разберите один важный момент и выберите навык для повторения.</p>
-            <span className="daily-link">Открыть разбор</span>
-          </Link>
-        </div>
-      </section>
-      <section>
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">Сначала основа, затем глубина</span>
-            <h2>Шесть опор хорошей игры</h2>
-          </div>
-          <Link to="/learn" className="text-link">
-            Весь маршрут
-          </Link>
-        </div>
-        <div className="skill-grid">
-          {CHAPTERS.map((chapter) => (
-            <Link
-              key={chapter.id}
-              to={`/learn/${LESSONS.find((l) => l.skill === chapter.id && !lessonState(l.id, data).complete)?.id ?? LESSONS.find((l) => l.skill === chapter.id)!.id}`}
-              className="skill-card"
-            >
-              <span className="skill-icon" style={{ color: chapter.color }}>
-                <AcademyIcon name={chapter.icon} size={24} />
-              </span>
-              <div>
-                <h3>{chapter.title}</h3>
-                <p>{chapter.subtitle}</p>
-                <div className="skill-bar">
-                  <span style={{ width: `${scores[chapter.id]}%`, background: chapter.color }} />
-                </div>
-                <span className="skill-caption">{scores[chapter.id]}% заданий решено самостоятельно</span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <section className="play-invitation">
-        <div className="play-invitation-icon">
-          <AcademyIcon name="crown" size={40} />
-        </div>
-        <div>
-          <span className="eyebrow">Переносим знания в игру</span>
-          <h2>Одна спокойная партия.</h2>
-          <p>Проверьте привычку замечать угрозы против бота. После партии разберите важный момент.</p>
-        </div>
-        <Link to="/play" className="studio-button secondary">
-          Сыграть партию
+          <ArrowRight size={20} />
         </Link>
+      )}
+
+      <section className="home-section" aria-labelledby="start-title">
+        <div className="home-section-head">
+          <h2 id="start-title">Чем заняться сегодня</h2>
+          <span>
+            {completed} из {LESSONS.length} уроков пройдено
+          </span>
+        </div>
+        <div className="work-course-grid">
+          <Link
+            className="work-course-card home-action"
+            to={due ? '/practice?mode=review' : '/practice?mode=diagnostic'}
+          >
+            <div className="course-card-top">
+              <span className="card-symbol sage">
+                <Target size={22} />
+              </span>
+              <ArrowRight size={19} />
+            </div>
+            <h3>{due ? 'Повторить задачи' : 'Проверить свои навыки'}</h3>
+            <p>
+              {due
+                ? `К повторению: ${due}. Закрепите то, что изучили.`
+                : 'Короткая проверка на тактику, безопасность короля и выбор хода.'}
+            </p>
+          </Link>
+          <Link className="work-course-card home-action" to="/strategy">
+            <div className="course-card-top">
+              <span className="card-symbol mauve">
+                <Brain size={22} />
+              </span>
+              <ArrowRight size={19} />
+            </div>
+            <h3>Стратегия и расчёт</h3>
+            <p>Пешечные структуры, активность фигур и выбор плана.</p>
+          </Link>
+          <Link className="work-course-card home-action" to={personalDue ? '/practice/mine' : '/review'}>
+            <div className="course-card-top">
+              <span className="card-symbol amber">
+                <ScanSearch size={22} />
+              </span>
+              <ArrowRight size={19} />
+            </div>
+            <h3>{personalDue ? 'Повторить позиции из партий' : 'Разобрать свою партию'}</h3>
+            <p>
+              {personalDue
+                ? `Ваших позиций к повторению: ${personalDue}.`
+                : 'Найдите важный момент и сохраните его как задачу.'}
+            </p>
+          </Link>
+        </div>
       </section>
+
+      <section className="home-section" aria-labelledby="opening-title">
+        <div className="home-section-head">
+          <h2 id="opening-title">Выберите первый дебют</h2>
+          <Link className="work-link" to="/openings">
+            Вся библиотека <ArrowRight size={17} />
+          </Link>
+        </div>
+        <div className="work-course-grid">
+          {FEATURED.map((card, index) => {
+            const course = courses.find((item) => item.id === card.id)
+            return (
+              course && (
+                <Link
+                  key={card.id}
+                  to={`/openings/${card.id}`}
+                  className={`work-course-card feature-card feature-${index}`}
+                >
+                  <div className="course-card-top">
+                    <span className="feature-piece" aria-hidden="true">
+                      {card.symbol}
+                    </span>
+                    <span>{card.tag}</span>
+                  </div>
+                  <h3>{course.name}</h3>
+                  <p>{card.idea}</p>
+                  <div className="course-card-bottom">
+                    <span>
+                      <GitBranch size={16} /> Варианты и планы
+                    </span>
+                    <ArrowRight size={18} />
+                  </div>
+                </Link>
+              )
+            )
+          })}
+        </div>
+      </section>
+
+      <footer className="home-footer">
+        <Link to="/learn" className="work-link">
+          <BookOpen size={17} /> Учебный маршрут
+        </Link>
+        <Link to="/play" className="work-link">
+          <Play size={17} /> Партия с ботом
+        </Link>
+        <Link to="/endgames" className="work-link">
+          <Target size={17} /> Эндшпили
+        </Link>
+      </footer>
     </div>
   )
 }

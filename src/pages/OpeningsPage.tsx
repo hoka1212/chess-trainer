@@ -1,110 +1,147 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
-import { PlusIcon, SearchIcon } from '../components/icons'
-import { Badge, ButtonLink, PageHeader, ProgressBar, Segmented } from '../components/ui'
+import { ArrowRight, Bookmark, GitBranch, Plus, Search } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { useCourses } from '../data'
-import { KIND_LABEL, KIND_TONE, LEVEL_LABEL, SIDE_LABEL, type Course, type CourseKind, type Side } from '../lib/courses'
+import { KIND_LABEL, SIDE_LABEL, type Course, type CourseKind, type Side } from '../lib/courses'
+import { openingStudioStore } from '../lib/openingStudio'
 import { useStore } from '../lib/storage'
-import { isDue, lineMastery } from '../lib/srs'
-import { progressStore } from '../store'
+
+const STARTERS = ['italian', 'london', 'kings-indian']
+const SYMBOLS: Record<string, string> = { italian: '♗', london: '♙', 'kings-indian': '♞' }
+const TABS = [
+  { key: '', label: 'Все' },
+  { key: 'white', label: 'За белых' },
+  { key: 'black', label: 'За чёрных' },
+  { key: 'saved', label: 'Мой репертуар' },
+]
 
 export function OpeningsPage() {
   const courses = useCourses()
-  const progress = useStore(progressStore)
-  const [side, setSide] = useState<Side | 'all'>('all')
-  const [kind, setKind] = useState<CourseKind | 'all'>('all')
-  const [query, setQuery] = useState('')
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return courses.filter(
-      (c) =>
-        (side === 'all' || c.side === side) &&
-        (kind === 'all' || c.kind === kind) &&
-        (!q || `${c.name} ${c.nameEn ?? ''} ${c.eco ?? ''} ${c.summary}`.toLowerCase().includes(q)),
-    )
-  }, [courses, side, kind, query])
-
-  const builtIn = filtered.filter((c) => !c.custom)
-  const custom = filtered.filter((c) => c.custom)
-
+  const saved = useStore(openingStudioStore)
+  const [params, setParams] = useSearchParams()
+  const [query, setQuery] = useState(params.get('q') ?? '')
+  const [kind, setKind] = useState<CourseKind | ''>('')
+  const [limit, setLimit] = useState(12)
+  const tab = params.get('side') ?? ''
+  const q = query.trim().toLowerCase().replaceAll('ё', 'е')
+  const filtered = courses.filter(
+    (course) =>
+      (tab === 'saved' ? course.custom || saved.courses.includes(course.id) : !tab || course.side === (tab as Side)) &&
+      (!kind || course.kind === kind) &&
+      (!q ||
+        `${course.name} ${course.nameEn ?? ''} ${course.eco ?? ''} ${course.summary}`
+          .toLowerCase()
+          .replaceAll('ё', 'е')
+          .includes(q)),
+  )
+  const starters =
+    !tab && !q && !kind ? STARTERS.map((id) => courses.find((course) => course.id === id)!).filter(Boolean) : []
+  const main = filtered.filter((course) => !starters.some((starter) => starter.id === course.id))
   return (
-    <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Библиотека дебютов"
-        subtitle="Выберите курс: изучите линии с подсказками, а затем закрепите их в режиме тренировки."
-        actions={
-          <ButtonLink to="/openings/new" variant="primary">
-            <PlusIcon size={18} /> Свой курс / импорт PGN
-          </ButtonLink>
-        }
-      />
-
-      <div className="method-strip">
-        <p>
-          <strong>Дополнение к учебному маршруту.</strong>
-          <br />
-          Для начала достаточно центра, развития и безопасности короля. Выберите один спокойный дебют и понимайте его
-          идеи; большие репертуары и гамбиты можно изучать позже.
-        </p>
-        <Link to="/learn/centre" className="studio-button secondary">
-          Основы дебюта
+    <div className="work-page library-work">
+      <header className="work-heading">
+        <div>
+          <h1>Дебюты</h1>
+          <p>Выберите дебют, изучите ответы соперника и доиграйте знакомую позицию.</p>
+        </div>
+        <Link className="work-button outline" to="/openings/new">
+          <Plus size={18} /> Свой курс или PGN
         </Link>
-      </div>
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Segmented<Side | 'all'>
-          value={side}
-          onChange={setSide}
-          options={[
-            { value: 'all', label: 'Все' },
-            { value: 'white', label: 'За белых' },
-            { value: 'black', label: 'За чёрных' },
-          ]}
-        />
-        <Segmented<CourseKind | 'all'>
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: 'all', label: 'Всё' },
-            { value: 'gambit', label: 'Гамбиты' },
-            { value: 'opening', label: 'Дебюты' },
-            { value: 'traps', label: 'Ловушки' },
-          ]}
-        />
-        <label className="relative min-w-48 flex-1 sm:max-w-xs">
-          <SearchIcon size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint" />
+      </header>
+      <nav aria-label="Фильтры дебютов" className="work-tabs library-tabs">
+        {TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            aria-pressed={tab === key}
+            onClick={() => {
+              setParams(key ? { side: key } : {}, { replace: true })
+              setLimit(12)
+            }}
+          >
+            {key === 'saved' && <Bookmark size={17} />}
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="library-filters">
+        <label className="library-search">
+          <Search size={19} />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Поиск: название или ECO"
-            className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-[15px] outline-none placeholder:text-faint focus:border-accent"
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setLimit(12)
+            }}
+            aria-label="Найти дебют"
+            placeholder="Название дебюта или код ECO"
           />
         </label>
+        <label className="library-kind">
+          <span>Тип</span>
+          <select
+            value={kind}
+            onChange={(event) => {
+              setKind(event.target.value as typeof kind)
+              setLimit(12)
+            }}
+          >
+            <option value="">Все типы</option>
+            <option value="opening">Дебюты</option>
+            <option value="gambit">Гамбиты</option>
+            <option value="traps">Ловушки</option>
+          </select>
+        </label>
       </div>
-
-      {custom.length > 0 && (
-        <section className="mb-8">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted">Мой репертуар</h2>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {custom.map((c) => (
-              <CourseCard key={c.id} course={c} progress={progress} />
+      {!!starters.length && (
+        <section className="home-section">
+          <div className="home-section-head">
+            <h2>С чего начать</h2>
+          </div>
+          <div className="work-course-grid">
+            {starters.map((course, index) => (
+              <CourseCard key={course.id} course={course} saved={saved.courses.includes(course.id)} variant={index} />
             ))}
           </div>
         </section>
       )}
-
-      {/* Высота с запасом: при фильтрации короткий список не «схлопывает» страницу. */}
-      <section className="min-h-[60svh]">
-        {custom.length > 0 && (
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted">База курсов</h2>
-        )}
-        {builtIn.length === 0 ? (
-          <p className="text-muted">Ничего не найдено.</p>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {builtIn.map((c) => (
-              <CourseCard key={c.id} course={c} progress={progress} />
+      <section className="home-section">
+        <div className="home-section-head">
+          <h2>{tab === 'saved' ? 'Сохранённые дебюты' : starters.length ? 'Остальная библиотека' : 'Результаты'}</h2>
+          <span>{filtered.length} в подборке</span>
+        </div>
+        {main.length ? (
+          <div className="work-course-grid">
+            {main.slice(0, limit).map((course) => (
+              <CourseCard key={course.id} course={course} saved={saved.courses.includes(course.id)} />
             ))}
+          </div>
+        ) : (
+          <div className="work-panel work-empty">
+            <Search size={30} />
+            <h3>{tab === 'saved' && !q && !kind ? 'Репертуар пока пуст' : 'Дебюты по этим фильтрам не найдены'}</h3>
+            <p>
+              {tab === 'saved'
+                ? 'В любом дебюте можно сохранить курс и отметить ходы, которые хотите играть.'
+                : 'Попробуйте изменить запрос или показать все типы.'}
+            </p>
+            <button
+              className="work-button outline"
+              onClick={() => {
+                setParams({})
+                setQuery('')
+                setKind('')
+                setLimit(12)
+              }}
+            >
+              Показать все дебюты
+            </button>
+          </div>
+        )}
+        {main.length > limit && (
+          <div className="library-more">
+            <button className="work-button outline" onClick={() => setLimit(limit + 12)}>
+              Показать ещё {Math.min(main.length - limit, 12)}
+            </button>
           </div>
         )}
       </section>
@@ -112,37 +149,35 @@ export function OpeningsPage() {
   )
 }
 
-function CourseCard({ course, progress }: { course: Course; progress: ReturnType<typeof progressStore.get> }) {
-  const mastery = course.lines.length
-    ? course.lines.reduce((s, l) => s + lineMastery(progress[l.key]), 0) / course.lines.length
-    : 0
-  const due = course.lines.filter((l) => isDue(progress[l.key])).length
-  const traps = course.lines.filter((l) => l.trap).length
+function CourseCard({ course, saved, variant }: { course: Course; saved: boolean; variant?: number }) {
   return (
     <Link
       to={`/openings/${course.id}`}
-      className="group flex flex-col rounded-xl border border-line bg-surface p-4 transition hover:border-accent/50 hover:bg-surface-2"
+      className={`work-course-card ${variant === undefined ? '' : `feature-card feature-${variant}`}`}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Badge tone={course.side}>{SIDE_LABEL[course.side]}</Badge>
-        <Badge tone={KIND_TONE[course.kind]}>{KIND_LABEL[course.kind]}</Badge>
-        {course.custom ? <Badge>Мой</Badge> : <Badge>{LEVEL_LABEL[course.level]}</Badge>}
-        {due > 0 && <Badge tone="warn">{due} к повтору</Badge>}
-      </div>
-      <h3 className="mt-2.5 text-lg font-semibold leading-snug group-hover:text-accent-strong">{course.name}</h3>
-      <div className="text-xs text-faint">
-        {course.nameEn}
-        {course.eco ? ` · ${course.eco}` : ''}
-      </div>
-      <p className="mt-2 line-clamp-2 text-sm text-muted">{course.summary}</p>
-      <div className="mt-auto pt-4">
-        <div className="mb-1.5 flex justify-between text-xs text-muted">
-          <span>
-            {course.lines.length} лин.{traps ? ` · ${traps} ловуш.` : ''}
+      <div className="course-card-top">
+        {variant === undefined ? (
+          <span className="card-symbol">
+            <GitBranch size={21} />
           </span>
-          <span className="tabular">{Math.round(mastery * 100)}%</span>
-        </div>
-        <ProgressBar value={mastery} />
+        ) : (
+          <span className="feature-piece" aria-hidden="true">
+            {SYMBOLS[course.id]}
+          </span>
+        )}
+        <span>
+          {SIDE_LABEL[course.side]}
+          {saved ? <Bookmark size={15} fill="currentColor" aria-label="В репертуаре" /> : null}
+        </span>
+      </div>
+      <h3>{course.name}</h3>
+      <p>{course.summary}</p>
+      <div className="course-card-bottom">
+        <span>
+          {course.custom ? 'Мой курс' : KIND_LABEL[course.kind]}
+          {course.eco && ` · ${course.eco}`}
+        </span>
+        <ArrowRight size={18} />
       </div>
     </Link>
   )
