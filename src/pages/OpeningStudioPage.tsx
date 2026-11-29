@@ -58,6 +58,12 @@ const TABS: { id: Tab; name: string; icon: typeof GitBranch }[] = [
 ]
 const count = (move: { white: number; draws: number; black: number }) => move.white + move.draws + move.black
 const notation = (move: string) => ruSan(move)
+function focusOpeningSection(id: 'opening-board-top' | 'opening-next-move', scroll = true) {
+  const section = document.getElementById(id)
+  section?.focus({ preventScroll: true })
+  if (scroll) section?.scrollIntoView({ block: 'start' })
+}
+
 const SOURCE: Record<Branch['source'], string> = { course: 'В курсе', named: 'Именной вариант', game: 'Из партии' }
 
 export function OpeningStudioPage() {
@@ -218,7 +224,7 @@ function Studio({ course }: { course: Course }) {
       </nav>
       {tab === 'moves' && (
         <div className="work-split opening-split">
-          <section className="opening-board-column work-branch-landing" id="opening-board-top">
+          <section className="opening-board-column work-branch-landing" id="opening-board-top" tabIndex={-1}>
             <StudyBoard
               board={board}
               orientation={oriented}
@@ -229,7 +235,7 @@ function Studio({ course }: { course: Course }) {
             <MoveTimeline history={history} ply={ply} onSeek={seek} />
             <button
               className="work-button outline branch-jump"
-              onClick={() => document.getElementById('opening-next-move')?.scrollIntoView({ block: 'start' })}
+              onClick={() => focusOpeningSection('opening-next-move')}
             >
               Посмотреть варианты хода <ChevronRight size={16} />
             </button>
@@ -261,8 +267,7 @@ function Studio({ course }: { course: Course }) {
                     onClick={(event) => {
                       go(line.moves.map(toUci))
                       event.currentTarget.closest('details')?.removeAttribute('open')
-                      if (window.matchMedia('(max-width: 620px)').matches)
-                        document.getElementById('opening-board-top')?.scrollIntoView({ block: 'start' })
+                      focusOpeningSection('opening-board-top', window.matchMedia('(max-width: 620px)').matches)
                     }}
                   >
                     <span>{line.name}</span>
@@ -572,19 +577,29 @@ function MoveChoices({
   }
   const last = board.history({ verbose: true }).at(-1)
   return (
-    <section className="work-panel move-panel work-branch-landing" id="opening-next-move">
+    <section
+      className="work-panel move-panel work-branch-landing"
+      id="opening-next-move"
+      aria-labelledby="opening-next-move-title"
+      tabIndex={-1}
+    >
       <div className="work-panel-header">
         <div>
-          <h2>Что сыграть дальше?</h2>
-          <p>
-            {live?.opening
-              ? `${live.opening.eco} · ${live.opening.name}`
-              : last
-                ? `После ${moveLabel(path.length - 1, last.san)}`
-                : 'Начальная позиция'}
+          <h2 id="opening-next-move-title">Что сыграть дальше?</h2>
+          <p aria-live="polite">
+            {last ? `После ${moveLabel(path.length - 1, last.san)}` : 'Начальная позиция'}
+            {!board.isGameOver() && (board.turn() === 'w' ? ' · ход белых' : ' · ход чёрных')}
           </p>
+          {live?.opening && <p>{live.opening.eco} · {live.opening.name}</p>}
         </div>
         <GitBranch size={23} />
+        <button
+          type="button"
+          className="work-button outline small back-to-board"
+          onClick={() => focusOpeningSection('opening-board-top')}
+        >
+          К доске
+        </button>
       </div>
       {last &&
         (() => {
@@ -666,7 +681,16 @@ function MoveChoices({
           const games = stats ? count(stats) : 0
           return (
             <div className="branch-row" key={uci}>
-              <button className="branch-main" onClick={() => onMove(uci)}>
+              <button
+                className="branch-main"
+                onClick={() => {
+                  if (onMove(uci)) {
+                    requestAnimationFrame(() =>
+                      focusOpeningSection('opening-next-move', window.matchMedia('(max-width: 620px)').matches),
+                    )
+                  }
+                }}
+              >
                 <strong>{notation(move.san)}</strong>
                 <span className="branch-source" title={source?.label}>
                   {source

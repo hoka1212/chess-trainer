@@ -21,6 +21,19 @@ const EndgamesPage = lazy(() => import('./pages/EndgamesPage').then((m) => ({ de
 // Хэш-роутинг: приложение работает на любом статическом хостинге (в т.ч. GitHub Pages в подпапке).
 const router = createHashRouter([
   {
+    errorElement: (
+      <main className="site-main">
+        <div className="work-page">
+          <section className="work-panel work-empty" aria-labelledby="page-error-title">
+            <h1 id="page-error-title">Страница не загрузилась</h1>
+            <p>Обновите страницу, чтобы продолжить с этого же раздела.</p>
+            <button type="button" className="work-button" onClick={() => window.location.reload()}>
+              Обновить страницу
+            </button>
+          </section>
+        </div>
+      </main>
+    ),
     element: (
       <Suspense
         fallback={
