@@ -7,12 +7,47 @@
     <meta name="theme-color" content="#183124" />
     <meta
       name="description"
-      content="Позиция — шахматный тренажёр. Изучайте дебюты, решайте задачи на доске и разбирайте свои партии."
+      content="Chessboard — шахматный тренажёр. Изучайте дебюты, решайте задачи на доске и разбирайте свои партии."
     />
-    <title>Позиция — шахматный тренажёр</title>
+    <title>Chessboard</title>
+    <script>
+      // Recover even when the entry module has been replaced by a new deployment.
+      let reloading = false
+      function reloadLatest(manual = false) {
+        if (reloading) return
+        const url = new URL(window.location.href)
+        const now = Date.now()
+        if (!manual && now - Number(url.searchParams.get('_refresh')) < 60_000) {
+          document.getElementById('startup-loading')?.setAttribute('hidden', '')
+          document.getElementById('startup-failure')?.removeAttribute('hidden')
+          return
+        }
+        reloading = true
+        url.searchParams.set('_refresh', String(now))
+        window.location.replace(url)
+      }
+
+      window.addEventListener('error', (event) => {
+        const asset = event.target
+        if (asset instanceof HTMLScriptElement && asset.type === 'module' && asset.src) reloadLatest()
+      }, true)
+      window.addEventListener('vite:preloadError', () => reloadLatest())
+      document.addEventListener('click', (event) => {
+        if (event.target?.id === 'startup-retry') reloadLatest(true)
+      })
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="max-width: 38rem; margin: 3rem auto; padding: 1rem; font: 1rem/1.6 system-ui, sans-serif">
+        <p id="startup-loading" role="status">Загружаем Chessboard…</p>
+        <div id="startup-failure" hidden>
+          <p role="alert">Chessboard не загрузился. Проверьте соединение и попробуйте ещё раз.</p>
+          <button id="startup-retry" type="button" style="text-decoration: underline">Обновить страницу</button>
+        </div>
+        <noscript>Для работы Chessboard нужен JavaScript.</noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

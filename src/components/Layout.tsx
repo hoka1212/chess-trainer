@@ -23,7 +23,7 @@ export function Layout() {
       <header className="site-header">
         <div className="site-header-inner">
           <NavLink to="/" className="site-brand">
-            <strong>Позиция</strong>
+            <strong>Chessboard</strong>
           </NavLink>
           <nav className="site-navigation" aria-label="Основная навигация" data-open={menu}>
             {NAV.map(({ to, label, icon: Icon, group }) => (
