@@ -27,7 +27,7 @@ export function ToolsPage() {
   ]
   return (
     <div className="studio-page">
-      <EditorialBand {...SECTION_ART['/tools']} titleId="tools-title">
+      <EditorialBand {...SECTION_ART['/tools']} className="tools-cover" titleId="tools-title">
         <div className="editorial-band-copy">
           <span className="eyebrow">Всё под рукой</span>
           <MotionTitle id="tools-title">Дополнительно</MotionTitle>

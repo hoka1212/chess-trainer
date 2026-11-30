@@ -32,8 +32,8 @@ export const SECTION_ART = {
   '/practice': { photo: 'fischer-after-play', cutout: 'rook-cutout' },
   '/play': { photo: 'study-pieces', cutout: 'portrait-cutout' },
   '/review': { photo: 'grandmasters' },
-  '/tools': { photo: 'feline-checkmate' },
-} as const satisfies Record<string, { photo: EditorialPhotoName; cutout?: EditorialCutout }>
+  '/tools': { photo: 'feline-checkmate', cutout: 'king-cutout', hoverCutout: true },
+} as const satisfies Record<string, { photo: EditorialPhotoName; cutout?: EditorialCutout; hoverCutout?: boolean }>
 
 // Put the subject in the visible right-hand area of each composition, including narrow crops.
 export const PHOTO_FOCUS: Partial<Record<EditorialPhotoName, [desktop: string, mobile: string]>> = {

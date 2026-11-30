@@ -52,19 +52,25 @@ export function EditorialBackdrop({ photo, cutout, eager, reveal }: {
   )
 }
 
-export function EditorialBand({ titleId, children, photo, cutout, stage = false, replayOnScroll = false, className = '' }: {
+export function EditorialBand({ titleId, children, photo, cutout, hoverCutout = false, stage = false, replayOnScroll = false, className = '' }: {
   titleId?: string
   children: ReactNode
   photo?: EditorialPhotoName
   cutout?: EditorialCutout
+  hoverCutout?: boolean
   stage?: boolean
   replayOnScroll?: boolean
   className?: string
 }) {
   return (
     <section aria-labelledby={titleId} className={`editorial-band full-bleed ${stage ? 'section-stage' : 'editorial-feature'} ${photo ? 'editorial-band--photo' : ''} ${className}`}>
-      {photo && <EditorialBackdrop photo={photo} cutout={cutout} eager={stage} reveal={stage ? undefined : replayOnScroll ? 'repeat' : 'once'} />}
+      {photo && <EditorialBackdrop photo={photo} cutout={hoverCutout ? undefined : cutout} eager={stage} reveal={stage ? undefined : replayOnScroll ? 'repeat' : 'once'} />}
       <div className="editorial-band-inner">{children}</div>
+      {hoverCutout && cutout && (
+        <div className="editorial-floating-cutout" aria-hidden="true">
+          <img src={editorialArt(cutout)} alt="" loading={replayOnScroll ? 'lazy' : 'eager'} decoding="async" />
+        </div>
+      )}
     </section>
   )
 }

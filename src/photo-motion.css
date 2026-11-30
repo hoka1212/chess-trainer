@@ -299,7 +299,7 @@
 .editorial-band .method-note { padding: 0; border: 0; border-radius: 0; margin: 0; background: transparent; }
 .editorial-band.review-journal-band, .editorial-band.tools-method-band { margin-block-start: 34px; }
 .editorial-band.tools-method-band { margin-block-end: 0; }
-.site-main:has(.tools-method-band) { padding-block-end: 0; }
+.site-main:has(.tools-cover) { padding-block: 0; }
 
 .home-chapter { scroll-margin-top: 65px; }
 .home-chapter:focus { outline: none; }
@@ -313,6 +313,8 @@
 .home-chapter:last-of-type .home-chapter-band { min-height: calc(100svh - 65px); }
 .home-chapter-band .editorial-band-copy { max-width: min(60%, 600px); }
 .home-chapter-band h2 { font: 580 clamp(2.75rem, 6.9vw, 6.4rem) / 1.05 var(--font-editorial); letter-spacing: -0.055em; }
+:is(#chessboard-tools-title, #tools-title) { white-space: nowrap; }
+#chessboard-tools-title { font-size: clamp(1.65rem, 6.4vw, 5.4rem); }
 .home-chapter-band p { margin-top: 13px; max-width: 41ch; }
 .home-chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 17px; margin-top: 18px; }
 .home-chapter-actions .work-button { margin: 0; }
@@ -368,6 +370,24 @@
   object-position: bottom center;
   filter: grayscale(1) sepia(0.14) hue-rotate(62deg) drop-shadow(0 7px 18px #14291d80);
   transform-origin: bottom center;
+}
+.editorial-floating-cutout {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: clamp(32px, 5.8vw, 88px);
+  inset-block-end: clamp(14px, 2.4vw, 33px);
+  height: min(69%, 220px);
+  aspect-ratio: 368 / 821;
+}
+.home-chapter-band .editorial-floating-cutout { height: min(49%, 315px); }
+.editorial-floating-cutout img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: grayscale(1) sepia(0.12) drop-shadow(0 7px 15px #14291d80);
+  pointer-events: none;
+  transform-origin: 50% 78%;
 }
 .chess-photo-backdrop[data-subject='knight-cutout'] .chess-photo-backdrop-cutout {
   inset-inline-end: clamp(27px, 10vw, 174px);
@@ -440,6 +460,11 @@
     translate: 0 -0.065em;
     transition: translate 150ms cubic-bezier(0.2, 0.75, 0.32, 1);
   }
+  .site-shell[data-interface-motion='true'] .editorial-floating-cutout img { transition: translate 220ms ease-out; }
+  .site-shell[data-interface-motion='true'] .editorial-floating-cutout:hover img {
+    translate: 0 -9px;
+    animation: chess-cutout-sway 700ms ease-in-out;
+  }
 }
 
 @keyframes chess-band-reveal {
@@ -449,6 +474,11 @@
 @keyframes chess-chapter-reveal {
   from { opacity: 0.3; clip-path: ellipse(16% 38% at 69% 44%); transform: translateX(11%) scale(1.12); }
   to { opacity: var(--backdrop-opacity, 1); clip-path: ellipse(100% 115% at 69% 44%); transform: none; }
+}
+@keyframes chess-cutout-sway {
+  0%, 100% { transform: none; }
+  32% { transform: translate(-8px, -4px) rotate(-5deg); }
+  66% { transform: translate(7px, -2px) rotate(4deg); }
 }
 @keyframes chess-page-away {
   to { transform: translateX(var(--page-away, -38%)) scale(0.95); opacity: 0; }
@@ -497,7 +527,9 @@
   .section-stage .curriculum-heading { gap: 9px; margin: 0; }
   .section-stage .curriculum-meter { flex: 0 1 auto; width: min(160px, 100%); background: #1c3328c7; padding: 5px 7px; }
   .home-chapter-band { min-height: clamp(315px, 58svh, 510px); }
-  :is(#chessboard-tools-title, #tools-title) { font-size: clamp(1.85rem, 8.4vw, 2.75rem); }
+  :is(#chessboard-tools-title, #tools-title) { font-size: clamp(1.5rem, 7.7vw, 2.75rem); }
+  .editorial-floating-cutout { height: clamp(76px, 28vw, 128px); }
+  .home-chapter-band .editorial-floating-cutout { height: clamp(117px, 35vw, 170px); }
   .home-chapter-band .editorial-band-copy { max-width: 75%; }
   .home-chapter-band:has([data-subject='portrait-cutout']) .editorial-band-copy { max-width: 55%; }
   .home-chapter-actions { margin-top: 13px; }
