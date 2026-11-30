@@ -1,7 +1,16 @@
 import { Chess } from 'chess.js'
 import { mirrorDrill, position } from '../data/academy'
 import { createStore } from './storage'
-export const ENDGAMES = [
+interface EndingPreset {
+  id: string
+  name: string
+  fen: string
+  target: string
+  advice: string
+  icon: string
+  goal?: 'promote' | 'catch'
+}
+export const ENDGAMES: EndingPreset[] = [
   {
     id: 'queen',
     name: 'Король и ферзь',
@@ -28,6 +37,42 @@ export const ENDGAMES = [
     advice:
       'Ваш король уже впереди пешки. Не отдавайте его активность; считайте ответ короля после каждого хода. После превращения берегитесь пата.',
     icon: 'compass',
+  },
+  {
+    id: 'opposition-center', name: 'Оппозиция в центре', fen: position('Ke5 Pd4 kd7'),
+    target: 'Проведите пешку до безопасного превращения.',
+    advice: 'Держите своего короля перед пешкой. Когда короли разделены одной клеткой, проверьте, чей ход: иногда соперник обязан уступить дорогу.',
+    goal: 'promote', icon: 'compass',
+  },
+  {
+    id: 'opposition-flank', name: 'Оппозиция на соседней вертикали', fen: position('Kd5 Pc4 kc7'),
+    target: 'Оттесните короля и проведите пешку.',
+    advice: 'Посчитайте, можно ли обойти короля с другой стороны. Пешку двигайте, когда она защищена или соперник слишком далеко.',
+    goal: 'promote', icon: 'compass',
+  },
+  {
+    id: 'square-race', name: 'Пешка вне квадрата короля', fen: position('Ka1 Ph4 kb8'),
+    target: 'Доведите проходную до безопасного превращения.',
+    advice: 'Вычислите, сколько ходов осталось пешке. Сравните с расстоянием от короля до поля превращения, учитывая диагональные шаги.',
+    goal: 'promote', icon: 'flag',
+  },
+  {
+    id: 'square-catch', name: 'Догнать проходную', fen: position('Kd4 kh8 pa4'),
+    target: 'Перехватите пешку до превращения.',
+    advice: 'Наметьте диагональный маршрут к полю превращения. Каждый лишний шаг оставляет сопернику ещё один темп.',
+    goal: 'catch', icon: 'flag',
+  },
+  {
+    id: 'rook-passed-pawn', name: 'Ладья и проходная', fen: position('Kg5 Ra7 Pc6 kg8 rh8'),
+    target: 'Используйте активную ладью и доведите проходную до безопасного превращения.',
+    advice: 'Проверяйте шахи и взятия перед пешечным ходом. Поддержка сбоку или сзади облегчает продвижение проходной.',
+    goal: 'promote', icon: 'flag',
+  },
+  {
+    id: 'rook-cover', name: 'Укрытие от шахов ладьи', fen: position('Ke7 Rd3 Pe6 ka8 rh2'),
+    target: 'Проведите проходную, не оставляя своего короля под серией шахов.',
+    advice: 'Отступите с поля превращения в сторону от неприятельской ладьи. Следите, где ваша ладья может закрыть линию шаха.',
+    goal: 'promote', icon: 'flag',
   },
 ]
 export interface EndingGame {
@@ -70,14 +115,25 @@ export function applyEndingMove(data: EndingData, id: number, ply: number, uci: 
   const game = data.active
   if (!game || game.id !== id || game.moves.length !== ply || game.result) return data
   const board = restoreEnding(game)
+  let move
   try {
-    board.move(uci)
+    move = board.move(uci)
   } catch {
     return data
   }
   let result: EndingGame['result'] = null
   let reason = ''
-  if (board.isCheckmate()) {
+  const goal = ENDGAMES.find(({ id: preset }) => preset === game.preset)?.goal
+  if (goal === 'catch' && move.captured === 'p' && move.color === game.color) {
+    result = 'win'
+    reason = 'Проходная пешка остановлена'
+  } else if (goal === 'catch' && move.promotion && move.color !== game.color) {
+    result = 'loss'
+    reason = 'Пешка соперника успела превратиться'
+  } else if (goal === 'promote' && move.promotion && move.color === game.color && !board.moves({ verbose: true }).some((reply) => reply.to === move.to)) {
+    result = 'win'
+    reason = 'Пешка безопасно превращена'
+  } else if (board.isCheckmate()) {
     result = board.turn() !== game.color ? 'win' : 'loss'
     reason = 'Мат'
   } else if (board.isStalemate()) {

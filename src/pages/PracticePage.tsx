@@ -1,10 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CHAPTERS, type Skill } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { PuzzleRunner } from '../components/PuzzleRunner'
-import { learningStore, practiceDrill, practiceSet, recordAnswer, type Answer } from '../lib/learning'
-import { logActivity } from '../store'
+import { diagnosticDrill, dueOpeningTactics, learningStore, practiceDrill, practiceSet, recordAnswer, type Answer } from '../lib/learning'
+import { loadOpeningTactics, type OpeningPuzzle } from '../lib/openingTactics'
+import { boardFrom, dueOpeningReviews, openingStudioStore } from '../lib/openingStudio'
+import { moveLabel } from '../lib/pgn'
+import { useCourses } from '../data'
+import { useStore } from '../lib/storage'
+import { isDue } from '../lib/srs'
+import { logActivity, progressStore } from '../store'
 import '../learning-editorial.css'
 
 const practiceModes = [
@@ -22,8 +28,10 @@ export function PracticePage() {
 function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
   const actualMode = mode === 'review' || mode === 'diagnostic' ? mode : 'mixed'
   const actualSkill = CHAPTERS.some((c) => c.id === skill) ? (skill as Skill) : undefined
-  const [queue] = useState(() => practiceSet(learningStore.get(), actualMode, actualSkill))
+  const challenge = mode === 'challenge'
+  const [queue] = useState(() => practiceSet(learningStore.get(), challenge ? 'challenge' : actualMode, actualSkill))
   const [index, setIndex] = useState(0)
+  const [session] = useState(() => Date.now())
   const [answers, setAnswers] = useState<Answer[]>([])
   const [finished, setFinished] = useState(false)
   const current = queue[index]
@@ -35,10 +43,10 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
   })
     .filter((s) => s.total > 0)
     .sort((a, b) => a.correct / a.total - b.correct / b.total)
-  const focus = scores[0]?.chapter
+  const focus = scores.find(({ correct, total }) => correct < total)?.chapter
   const skillTitle = CHAPTERS.find((chapter) => chapter.id === actualSkill)?.title
   const activeMode = practiceModes.find(({ id }) => id === actualMode)!
-  const title = actualMode === 'mixed' ? (skillTitle ?? 'Практика за доской') : activeMode.title
+  const title = challenge ? 'Задачи после диагностики' : actualMode === 'mixed' ? (skillTitle ?? 'Практика за доской') : activeMode.title
   const completed = answers.length
   return (
     <div className="studio-page curriculum-session practice-editorial">
@@ -67,10 +75,11 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
           </Link>
         ))}
       </nav>
+      {actualMode === 'review' && <OpeningRepeatLinks />}
       {!queue.length ? (
         <section className="empty-panel" aria-labelledby="practice-empty-title">
-          <h2 id="practice-empty-title">На сегодня повторений нет</h2>
-          <p>Решённые позиции появятся здесь, когда придёт время их повторить.</p>
+          <h2 id="practice-empty-title">В основном курсе пока нет повторений</h2>
+          <p>Упражнения уроков появятся здесь, когда придёт время повторить их.</p>
           <Link className="studio-button" to="/practice">
             Попробовать другие позиции
           </Link>
@@ -87,7 +96,7 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
           <h2>
             {independent} из {queue.length} самостоятельно
           </h2>
-          <p>Посмотрите, какие темы стоит повторить.</p>
+          <p>{focus ? 'Посмотрите, какие темы стоит повторить.' : 'Все позиции решены самостоятельно. Проверьте тот же подход на новом наборе.'}</p>
           <div className="result-skills">
             {scores.map(({ chapter, total, correct }) => (
               <div key={chapter.id}>
@@ -105,18 +114,16 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
             <div className="focus-note">
               <strong>Тема для следующего занятия — {focus.title.toLowerCase()}</strong>
               <p>
-                {independent === queue.length
-                  ? 'Всё получилось. Закрепите результат на новых позициях и в спокойной партии.'
-                  : 'Разберите один урок по этой теме, затем вернитесь к практике.'}
+                Разберите один урок по этой теме, затем вернитесь к практике.
               </p>
             </div>
           )}
           <div className="result-actions">
             <Link
               className="studio-button"
-              to={`/learn/${queue.find((x) => x.lesson.skill === focus?.id)?.lesson.id ?? queue[0].lesson.id}`}
+              to={focus ? `/learn/${queue.find((x) => x.lesson.skill === focus.id)!.lesson.id}` : `/practice?mode=${actualMode === 'diagnostic' || challenge ? 'challenge' : 'mixed'}&session=${session}`}
             >
-              Разобрать тему
+              {focus ? 'Разобрать тему' : actualMode === 'diagnostic' ? 'Перейти к задачам сложнее' : 'Решить новые позиции'}
             </Link>
             <Link className="studio-button secondary" to="/">
               На главную
@@ -127,7 +134,7 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
         <>
           <PuzzleRunner
             key={current.drill.id}
-            drill={practiceDrill(current.drill)}
+            drill={actualMode === 'diagnostic' ? diagnosticDrill(current.drill) : practiceDrill(current.drill)}
             onDone={(answer) => {
               learningStore.set((data) => recordAnswer(data, answer))
               setAnswers((previous) => [...previous.filter((item) => item.id !== answer.id), answer])
@@ -143,7 +150,11 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
                 if (index + 1 < queue.length) setIndex(index + 1)
                 else {
                   setFinished(true)
-                  if (actualMode === 'diagnostic') learningStore.set((data) => ({ ...data, diagnosticAt: Date.now() }))
+                  if (actualMode === 'diagnostic') learningStore.set((data) => ({
+                    ...data,
+                    diagnosticAt: Date.now(),
+                    diagnostic: { focus: focus?.id, positions: queue.map(({ drill }) => drill.id) },
+                  }))
                 }
                 window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
@@ -162,5 +173,60 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
         </Link>
       </nav>
     </div>
+  )
+}
+
+function OpeningRepeatLinks() {
+  const courses = useCourses()
+  const learning = useStore(learningStore)
+  const saved = useStore(openingStudioStore)
+  const legacy = useStore(progressStore)
+  const tactics = dueOpeningTactics(learning)
+  const hasTactics = tactics.length > 0
+  const [catalogue, setCatalogue] = useState<Record<string, OpeningPuzzle[]>>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!hasTactics) return
+    let active = true
+    void loadOpeningTactics().then((entries) => { if (active) setCatalogue(entries) }).catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [hasTactics])
+  const openings = dueOpeningReviews(saved).flatMap(([key, item]) => {
+    const course = courses.find((candidate) => key.startsWith(candidate.id + '/'))
+    if (!course) return []
+    try {
+      const last = boardFrom(item.path).history().at(-1)
+      return [{ course, item, key, label: last ? `после ${moveLabel(item.path.length - 1, last)}` : 'с первого хода' }]
+    } catch {
+      return []
+    }
+  })
+  const puzzles = tactics.slice(0, 5).flatMap((id) => {
+    const course = courses.find((candidate) => catalogue?.[candidate.id]?.some((puzzle) => puzzle.id === id))
+    return course ? [{ id, course }] : []
+  })
+  const lines = courses.flatMap((course) => {
+    const due = course.lines.filter(({ key }) => isDue(legacy[key])).length
+    return due ? [{ course, due }] : []
+  })
+  if (!openings.length && !hasTactics && !lines.length) return null
+  return (
+    <section className="work-panel practice-openings-review" aria-labelledby="practice-openings-title">
+      <h2 id="practice-openings-title">Дебюты к повторению</h2>
+      <div className="work-toolbar">
+        {openings.slice(0, 5).map(({ course, item, key, label }) => (
+          <Link key={key} className="work-button outline small" to={`/openings/${course.id}?tab=practice&repeat=1&position=${encodeURIComponent(item.path.join(','))}`}>
+            {course.name} · {label}
+          </Link>
+        ))}
+        {lines.slice(0, 5).map(({ course, due }) => (
+          <Link key={course.id} className="work-button outline small" to={`/openings/${course.id}/train?mode=practice`}>
+            {course.name} · линии к повторению ({due})
+          </Link>
+        ))}
+        {puzzles.map(({ id, course }) => <Link key={id} className="work-button outline small" to={`/openings/${course.id}?tab=tactics&puzzle=${id}`}>Тактика · {course.name}</Link>)}
+      </div>
+      {hasTactics && !catalogue && <p className="work-muted" role="status">{failed ? 'Подборки тактики временно недоступны.' : 'Загружаем тактику к повторению…'}</p>}
+    </section>
   )
 }

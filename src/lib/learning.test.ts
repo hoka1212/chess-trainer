@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ALL_DRILLS, LESSONS } from '../data/academy'
-import { EMPTY_LEARNING, lessonState, normalizeLearning, practiceSet, recordAnswer } from './learning'
+import { EMPTY_LEARNING, dueOpeningTactics, lessonState, nextLesson, normalizeLearning, practiceSet, recordAnswer } from './learning'
 
 describe('Learning progress and review', () => {
   const now = new Date(2026, 10, 24, 12).getTime()
@@ -43,5 +43,30 @@ describe('Learning progress and review', () => {
       ),
     ).toBe(true)
     expect(practiceSet(EMPTY_LEARNING, 'diagnostic', undefined, now)).toHaveLength(8)
+  })
+
+  it('changes diagnostic positions and follows the weakest topic with a real lesson', () => {
+    const first = practiceSet(EMPTY_LEARNING, 'diagnostic', undefined, now)
+    expect(new Set(first.map(({ lesson }) => lesson.skill)).size).toBe(6)
+    const positions = first.map(({ drill }) => drill.id)
+    const data = { ...EMPTY_LEARNING, diagnostic: { focus: 'endgame' as const, positions } }
+    expect(nextLesson(data)?.skill).toBe('endgame')
+    expect(practiceSet(data, 'diagnostic', undefined, now).some(({ drill }) => positions.includes(drill.id))).toBe(false)
+    expect(practiceSet(data, 'challenge', undefined, now).every(({ lesson }) => !['safety', 'king'].includes(lesson.skill))).toBe(true)
+  })
+
+  it('uses all skills in mixed practice after the course is completed', () => {
+    const data = ALL_DRILLS.reduce((previous, { drill }) =>
+      recordAnswer(previous, { id: drill.id, status: 'independent', mistakes: 0 }, now), EMPTY_LEARNING)
+    expect(nextLesson(data)).toBeUndefined()
+    expect(new Set(practiceSet(data, 'mixed', undefined, now).map(({ lesson }) => lesson.skill)).size).toBe(6)
+  })
+
+  it('keeps opening puzzles in the schedule across reloads', () => {
+    const id = 'opening-a15rZ'
+    let data = recordAnswer(EMPTY_LEARNING, { id, status: 'revealed', mistakes: 0 }, now)
+    data = normalizeLearning(recordAnswer(data, { id, status: 'independent', mistakes: 0 }, now + 1))
+    expect(data.drills[id].independent).toBe(0)
+    expect(dueOpeningTactics(data, now + 2 * 86_400_000)).toEqual(['a15rZ'])
   })
 })

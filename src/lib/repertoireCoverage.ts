@@ -1,4 +1,5 @@
 import { positionKey, sideToColor, type Course } from './courses'
+import { guideReplies } from './openingGuide'
 import { boardFrom, courseStart, repertoireKey, toUci, type DatabasePosition } from './openingStudio'
 
 export interface CoveragePosition {
@@ -12,6 +13,7 @@ export interface CoverageReply {
   count: number
   share: number
   covered: boolean
+  important?: boolean
 }
 
 const gameCount = (sample: Pick<DatabasePosition, 'white' | 'draws' | 'black'>) =>
@@ -44,6 +46,11 @@ export function coveragePositions(
   }
   add(current)
   if (current.length) add(current.slice(0, -1))
+  add([])
+  for (const line of course.lines) {
+    add(line.moves.slice(0, 1).map(toUci))
+    if (positions.size >= 4) break
+  }
   const seed = courseStart(course)
   add(seed)
   for (const [key, path] of Object.entries(savedPositions).reverse()) {
@@ -65,27 +72,29 @@ export function coveragePositions(
 export function coverageReplies(
   course: Course,
   position: CoveragePosition,
-  data: DatabasePosition,
+  data: DatabasePosition | null,
   repertoire: Record<string, string>,
 ): CoverageReply[] {
-  const total = gameCount(data)
+  const total = data ? gameCount(data) : 0
   const side = sideToColor(course.side)
-  if (!total) return []
   const board = boardFrom(position.moves)
-  const legal = new Set(board.moves({ verbose: true }).map(toUci))
-  const sorted = data.moves
+  const legal = new Map(board.moves({ verbose: true }).map((move) => [toUci(move), move]))
+  const sorted = (data?.moves ?? [])
     .filter((move) => legal.has(move.uci) && gameCount(move) > 0)
     .sort((a, b) => gameCount(b) - gameCount(a))
     .slice(0, 3)
-  return sorted.flatMap((move) => {
-    const count = gameCount(move)
-    const share = count / total
-    if (share < 0.03) return []
-    board.move(move.uci)
+  const reviewed = new Map(sorted.map((move) => [move.uci, gameCount(move)]))
+  const dangers = new Set(guideReplies(course, board))
+  for (const uci of dangers) reviewed.set(uci, gameCount(data?.moves.find((move) => move.uci === uci) ?? { white: 0, draws: 0, black: 0 }))
+  return [...reviewed].flatMap(([uci, count]) => {
+    const important = dangers.has(uci)
+    const share = total ? count / total : 0
+    if (!important && share < 0.03) return []
+    const move = board.move(uci)
     const saved = repertoire[repertoireKey(course.id, board.fen())]
     const covered = !!saved && board.moves({ verbose: true }).some((reply) => toUci(reply) === saved)
     const needsReply = !board.isGameOver() && board.turn() === side
     board.undo()
-    return needsReply ? [{ uci: move.uci, san: move.san, count, share, covered }] : []
+    return needsReply ? [{ uci, san: move.san, count, share, covered, ...(important ? { important: true } : {}) }] : []
   })
 }

@@ -7,6 +7,7 @@ export interface ReviewMoment {
   recommendation: string
   recommendationSan: string
   reply: string | null
+  actualReply?: Move
   loss: number
   title: string
   explanation: string

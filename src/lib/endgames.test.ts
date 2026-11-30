@@ -29,4 +29,15 @@ describe('Practical endgames', () => {
     expect(next.active?.result).toBe('draw')
     expect(next.records.queen).toBeUndefined()
   })
+
+  it('finishes a pawn exercise when its own training goal is reached', () => {
+    const catching = beginEnding(EMPTY_ENDINGS, 'square-catch', 'w', 10)
+    const moves = ['d4c3', 'a4a3', 'c3b3', 'h8g7', 'b3a3']
+    const caught = moves.reduce((data, move, ply) => applyEndingMove(data, 10, ply, move), catching)
+    expect(caught.active).toMatchObject({ result: 'win', reason: 'Проходная пешка остановлена' })
+    const racing = beginEnding(EMPTY_ENDINGS, 'square-race', 'w', 10)
+    const race = ['h4h5', 'b8c8', 'h5h6', 'c8d8', 'h6h7', 'd8e8', 'h7h8q']
+    const promoted = race.reduce((data, move, ply) => applyEndingMove(data, 10, ply, move), racing)
+    expect(promoted.active).toMatchObject({ result: 'win', reason: 'Пешка безопасно превращена' })
+  })
 })

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import { positionKey, type Course } from './courses'
+import { markStudied, reviewLine, type LineProgress } from './srs'
 import { createStore } from './storage'
 
 export interface NamedCatalog {
@@ -154,17 +155,26 @@ export async function loadDatabaseGame(id: string, signal: AbortSignal): Promise
   return board.history({ verbose: true }).map(toUci)
 }
 
+interface OpeningReview {
+  path: string[]
+  progress: LineProgress
+}
+
 interface SavedOpening {
   courses: string[]
   moves: Record<string, string>
   positions: Record<string, string[]>
   last: { courseId: string; moves: string[] } | null
+  recent: Record<string, string[]>
+  reviews: Record<string, OpeningReview>
 }
-const empty: SavedOpening = { courses: [], moves: {}, positions: {}, last: null }
+const empty: SavedOpening = { courses: [], moves: {}, positions: {}, last: null, recent: {}, reviews: {} }
 const validMove = (move: unknown) => typeof move === 'string' && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)
+const validPath = (path: unknown): path is string[] => Array.isArray(path) && path.length <= 220 && path.every(validMove)
 export const openingStudioStore = createStore<SavedOpening>('opening-studio-v1', empty, (value) => {
   if (!value || typeof value !== 'object') return empty
   const saved = value as Partial<SavedOpening>
+  const last = saved.last && typeof saved.last.courseId === 'string' && validPath(saved.last.moves) ? saved.last : null
   return {
     courses: Array.isArray(saved.courses) ? saved.courses.filter((v) => typeof v === 'string').slice(0, 100) : [],
     moves: Object.fromEntries(
@@ -175,11 +185,43 @@ export const openingStudioStore = createStore<SavedOpening>('opening-studio-v1',
     positions: Object.fromEntries(
       Object.entries(saved.positions ?? {})
         .filter(
-          ([key, path]) => saved.moves?.[key] && Array.isArray(path) && path.length <= 220 && path.every(validMove),
+          ([key, path]) => saved.moves?.[key] && validPath(path),
         )
         .slice(0, 1000),
     ),
-    last: saved.last && typeof saved.last.courseId === 'string' && Array.isArray(saved.last.moves) ? saved.last : null,
+    last,
+    recent: Object.fromEntries(
+      Object.entries(saved.recent ?? (last ? { [last.courseId]: last.moves } : {})).filter(([, path]) => validPath(path)).slice(0, 100),
+    ),
+    reviews: Object.fromEntries(
+      Object.entries(saved.reviews ?? {}).filter(([, item]) => item && validPath(item.path) && item.progress &&
+        ['level', 'due', 'runs', 'perfectRuns', 'mistakes', 'last'].every((key) => Number.isFinite(item.progress[key as keyof LineProgress])),
+      ).slice(0, 1000),
+    ),
   }
 })
 export const repertoireKey = (courseId: string, fen: string) => courseId + '/' + positionKey(fen)
+
+export function rememberOpening(courseId: string, path: string[]) {
+  if (!validPath(path)) return
+  openingStudioStore.set((state) => ({
+    ...state,
+    last: { courseId, moves: path },
+    recent: { ...state.recent, [courseId]: path },
+  }))
+}
+
+export function recordOpeningReview(courseId: string, path: string[], mistakes?: number, now = Date.now()) {
+  if (!validPath(path)) return
+  const key = repertoireKey(courseId, boardFrom(path).fen())
+  const previous = openingStudioStore.get().reviews[key]?.progress
+  if (mistakes === undefined && previous) return
+  const progress = mistakes === undefined ? markStudied(previous, now) : reviewLine(previous, mistakes, now)
+  openingStudioStore.set((state) => ({ ...state, reviews: { ...state.reviews, [key]: { path, progress } } }))
+}
+
+export function dueOpeningReviews(state: SavedOpening, courseId?: string, now = Date.now()) {
+  return Object.entries(state.reviews)
+    .filter(([key, { progress }]) => (!courseId || key.startsWith(courseId + '/')) && progress.due <= now)
+    .sort((a, b) => b[1].progress.mistakes - a[1].progress.mistakes || a[1].progress.due - b[1].progress.due)
+}

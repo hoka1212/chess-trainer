@@ -40,7 +40,7 @@ export function EndgamesPage() {
             </span>
             <h2>{e.name}</h2>
             <p>{e.target}</p>
-            <span className="daily-link">Самостоятельных побед: {data.records[e.id]?.independent ?? 0}</span>
+            <span className="daily-link">Решено самостоятельно: {data.records[e.id]?.independent ?? 0}</span>
           </button>
         ))}
       </div>
@@ -211,7 +211,7 @@ function EndingBoard({ game, onSetup }: { game: EndingGame; onSetup: () => void 
           <span className="eyebrow">План на доске</span>
           <h2 className="exercise-prompt">
             {game.result === 'win'
-              ? 'Вы довели позицию до мата.'
+              ? 'Учебная цель выполнена.'
               : game.result === 'draw'
                 ? 'Ничья — хороший момент для разбора.'
                 : 'Ограничивайте пространство. Проверяйте ответ.'}
@@ -228,8 +228,8 @@ function EndingBoard({ game, onSetup }: { game: EndingGame; onSetup: () => void 
               <AcademyIcon name="check" />
               <p>
                 {game.hints === 0
-                  ? 'Самостоятельная победа сохранена.'
-                  : 'Победа с подсказками сохранена. Повторите позже без помощи.'}
+                  ? 'Самостоятельное решение сохранено.'
+                  : 'Решение с подсказками сохранено. Повторите позже без помощи.'}
               </p>
             </div>
           )}

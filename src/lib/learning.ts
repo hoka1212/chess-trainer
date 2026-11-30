@@ -21,6 +21,7 @@ export interface DrillProgress {
 export interface LearningData {
   drills: Record<string, DrillProgress>
   diagnosticAt: number
+  diagnostic?: { focus?: Skill; positions: string[] }
   journal: { id: number; note: string; skill: Skill; at: number }[]
 }
 export const EMPTY_LEARNING: LearningData = { drills: {}, diagnosticAt: 0, journal: [] }
@@ -32,7 +33,7 @@ export function normalizeLearning(raw: unknown): LearningData {
   const known = new Set(ALL_DRILLS.map((d) => d.drill.id))
   if (r.drills && typeof r.drills === 'object')
     for (const [id, p] of Object.entries(r.drills)) {
-      if (!known.has(id) || !p || typeof p !== 'object') continue
+      if ((!known.has(id) && !isOpeningTactic(id)) || !p || typeof p !== 'object') continue
       drills[id] = {
         attempts: count(p.attempts),
         solved: count(p.solved),
@@ -47,6 +48,12 @@ export function normalizeLearning(raw: unknown): LearningData {
   return {
     drills,
     diagnosticAt: count(r.diagnosticAt),
+    ...(r.diagnostic && Array.isArray(r.diagnostic.positions) ? {
+      diagnostic: {
+        focus: LESSONS.some((lesson) => lesson.skill === r.diagnostic?.focus) ? r.diagnostic.focus : undefined,
+        positions: r.diagnostic.positions.filter((id) => known.has(id)).slice(0, 8),
+      },
+    } : {}),
     journal: Array.isArray(r.journal)
       ? r.journal
           .filter(
@@ -99,27 +106,45 @@ export function lessonState(id: string, data: LearningData) {
   return { solved, independent, complete: solved === lesson.drills.length, mastered, total: lesson.drills.length }
 }
 export function nextLesson(data: LearningData) {
-  return LESSONS.find((l) => !lessonState(l.id, data).complete) ?? LESSONS[0]
+  const need = LESSONS.filter((lesson) => !lessonState(lesson.id, data).complete)
+  return need.find((lesson) => lesson.skill === data.diagnostic?.focus) ?? need[0]
 }
 export function dueDrills(data: LearningData, now = Date.now()) {
   return ALL_DRILLS.filter(({ drill }) => data.drills[drill.id] && data.drills[drill.id].dueAt <= now)
 }
+function isOpeningTactic(id: string) {
+  return /^opening-[A-Za-z0-9]{5}$/.test(id)
+}
+export function dueOpeningTactics(data: LearningData, now = Date.now()) {
+  return Object.entries(data.drills).filter(([id, task]) => isOpeningTactic(id) && task.dueAt <= now)
+    .sort((a, b) => a[1].dueAt - b[1].dueAt).map(([id]) => id.slice(8))
+}
 export function practiceSet(
   data: LearningData,
-  mode: 'mixed' | 'review' | 'diagnostic',
+  mode: 'mixed' | 'review' | 'diagnostic' | 'challenge',
   skill?: Skill,
   now = Date.now(),
 ) {
   const skills: Skill[] = ['safety', 'king', 'tactics', 'opening', 'endgame', 'thinking']
-  const frontier = Math.min(skills.indexOf(nextLesson(data).skill) + 1, skills.length - 1)
+  const firstIncomplete = LESSONS.find((lesson) => !lessonState(lesson.id, data).complete)
+  const frontier = firstIncomplete ? Math.min(skills.indexOf(firstIncomplete.skill) + 1, skills.length - 1) : skills.length - 1
   const pool = ALL_DRILLS.filter((x) =>
-    skill ? x.lesson.skill === skill : mode !== 'mixed' || skills.indexOf(x.lesson.skill) <= frontier,
+    skill ? x.lesson.skill === skill : mode === 'challenge' ? skills.indexOf(x.lesson.skill) >= 2 : mode !== 'mixed' || skills.indexOf(x.lesson.skill) <= frontier,
   )
-  if (mode === 'diagnostic') return [0, 4, 10, 13, 24, 39, 48, 67].map((i) => ALL_DRILLS[i])
+  if (mode === 'diagnostic') {
+    const ordered = [...pool].sort((a, b) => {
+      const weight = (id: string) => (data.diagnostic?.positions.includes(id) ? 1000 : 0) + (data.drills[id]?.attempts ?? 0)
+      return weight(a.drill.id) - weight(b.drill.id)
+    })
+    return [
+      ...skills.flatMap((group) => ordered.filter((entry) => entry.lesson.skill === group).slice(0, 1)),
+      ...['safety', 'king'].flatMap((group) => ordered.filter((entry) => entry.lesson.skill === group).slice(1, 2)),
+    ]
+  }
   const candidates =
     mode === 'review' ? pool.filter((x) => data.drills[x.drill.id] && data.drills[x.drill.id].dueAt <= now) : pool
   const day = Math.floor(now / DAY)
-  return candidates
+  const ranked = candidates
     .map((item, i) => {
       const p = data.drills[item.drill.id]
       // Unseen tasks, accumulated mistakes, then overdue repetition. Daily deterministic tie-break.
@@ -127,8 +152,18 @@ export function practiceSet(
       return { item, score: weight + ((i * 17 + day * 7) % 29) / 30 }
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
     .map((x) => x.item)
+  if (mode === 'mixed' && !firstIncomplete && !skill) {
+    const sample = skills.flatMap((group) => ranked.filter((entry) => entry.lesson.skill === group).slice(0, 1))
+    return [...sample, ...ranked.filter((entry) => !sample.includes(entry))].slice(0, 8)
+  }
+  return ranked.slice(0, 8)
+}
+
+export function diagnosticDrill(drill: MoveDrill): MoveDrill {
+  if (drill.prompt.startsWith('Ладьёй ')) return { ...drill, prompt: 'Ограничьте короля соперника, затем доведите игру до мата.' }
+  if (drill.prompt.startsWith('Развейте одного из коней')) return { ...drill, prompt: 'Развейте коня так, чтобы он контролировал центр.' }
+  return drill
 }
 
 export function playSan(fen: string, san: string) {

@@ -34,10 +34,10 @@ export function AcademyPage() {
       >
         <div>
           <p className="curriculum-label">{finished ? 'Все главы пройдены' : 'Следующий урок'}</p>
-          <h2 id="curriculum-next-title">{finished ? 'Практика на новых позициях' : next.title}</h2>
-          <p>{finished ? 'Закрепите изученное на позициях из разных глав.' : next.summary}</p>
+          <h2 id="curriculum-next-title">{next?.title ?? 'Практика на новых позициях'}</h2>
+          <p>{next?.summary ?? 'Закрепите изученное на позициях из разных глав.'}</p>
         </div>
-        <Link className="studio-button" to={finished ? '/practice' : `/learn/${next.id}`}>
+        <Link className="studio-button" to={next ? `/learn/${next.id}` : '/practice'}>
           {finished ? 'Перейти к практике' : complete ? 'Продолжить обучение' : 'Начать урок'}
         </Link>
       </section>
@@ -57,7 +57,7 @@ export function AcademyPage() {
               <ul className="curriculum-lessons">
                 {lessons.map((lesson) => {
                   const state = lessonState(lesson.id, progress)
-                  const current = next.id === lesson.id && !state.complete
+                  const current = next?.id === lesson.id && !state.complete
                   return (
                     <li key={lesson.id}>
                       <Link to={`/learn/${lesson.id}`} className={`curriculum-lesson${current ? ' is-next' : ''}`}>

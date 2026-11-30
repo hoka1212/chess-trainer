@@ -8,6 +8,7 @@ export interface OpeningPuzzle {
   line: string[]
   rating: number
   themes: string[]
+  opening?: string[]
 }
 
 const THEMES: Record<string, string> = {

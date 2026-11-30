@@ -1,17 +1,21 @@
 import { ArrowRight, RotateCcw, Target } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import type { Course } from '../lib/courses'
+import { Link, useSearchParams } from 'react-router'
+import { positionKey, type Course } from '../lib/courses'
+import { dueOpeningTactics, learningStore, recordAnswer } from '../lib/learning'
+import { boardFrom } from '../lib/openingStudio'
 import { loadOpeningTactics, openingPuzzleDrill, openingTacticsStore, type OpeningPuzzle } from '../lib/openingTactics'
 import { useStore } from '../lib/storage'
 import { logActivity } from '../store'
 import { PuzzleRunner } from './PuzzleRunner'
 
-export function OpeningTactics({ course }: { course: Course }) {
+export function OpeningTactics({ course, path }: { course: Course; path: string[] }) {
+  const [params] = useSearchParams()
   const data = useStore(openingTacticsStore)
+  const learning = useStore(learningStore)
   const [request, setRequest] = useState(0)
   const [pack, setPack] = useState<OpeningPuzzle[] | 'error'>()
-  const [active, setActive] = useState<string>()
+  const [active, setActive] = useState<string | undefined>(params.get('puzzle') ?? undefined)
   const [repeat, setRepeat] = useState(0)
   const [finished, setFinished] = useState<string>()
 
@@ -29,9 +33,13 @@ export function OpeningTactics({ course }: { course: Course }) {
     }
   }, [course.id, request])
 
-  const solved = (puzzle: OpeningPuzzle) => data['opening-' + puzzle.id] === 'independent'
-  const deck = Array.isArray(pack) ? pack : []
-  const current = deck.find((puzzle) => puzzle.id === active) ?? deck.find((puzzle) => !solved(puzzle)) ?? deck[0]
+  const solved = (puzzle: OpeningPuzzle) => (learning.drills['opening-' + puzzle.id]?.independent ?? 0) > 0 || data['opening-' + puzzle.id] === 'independent'
+  const due = dueOpeningTactics(learning)
+  const branch = path.length >= 2 ? positionKey(boardFrom(path).fen()) : undefined
+  const matches = (puzzle: OpeningPuzzle) => !!branch && !!puzzle.opening && puzzle.opening.length >= path.length &&
+    positionKey(boardFrom(puzzle.opening.slice(0, path.length)).fen()) === branch
+  const deck = Array.isArray(pack) ? [...pack].sort((a, b) => Number(matches(b)) - Number(matches(a))) : []
+  const current = deck.find((puzzle) => puzzle.id === active) ?? deck.find((puzzle) => due.includes(puzzle.id)) ?? deck.find((puzzle) => !solved(puzzle)) ?? deck[0]
 
   if (!current)
     return (
@@ -74,6 +82,7 @@ export function OpeningTactics({ course }: { course: Course }) {
           <p className="work-muted">
             Решено без подсказок: {deck.filter(solved).length} из {deck.length}
           </p>
+          <p className="work-muted">{matches(current) ? 'Партия прошла через выбранную ветку.' : 'Подборка по всему дебюту.'} Сложность указана по шкале задач Lichess.</p>
         </div>
         <label className="work-field">
           Позиция
@@ -86,8 +95,9 @@ export function OpeningTactics({ course }: { course: Course }) {
           >
             {deck.map((puzzle, i) => (
               <option key={puzzle.id} value={puzzle.id}>
-                {i + 1}. Сложность {puzzle.rating}
-                {solved(puzzle) ? ' · решено' : ''}
+                {i + 1}. {puzzle.rating} Lichess
+                {matches(puzzle) ? ' · эта ветка' : ''}
+                {due.includes(puzzle.id) ? ' · повторить' : solved(puzzle) ? ' · решено' : ''}
               </option>
             ))}
           </select>
@@ -97,10 +107,7 @@ export function OpeningTactics({ course }: { course: Course }) {
         key={current.id + ':' + repeat}
         drill={drill}
         onDone={(answer) => {
-          openingTacticsStore.set((state) => ({
-            ...state,
-            [answer.id]: state[answer.id] === 'independent' ? 'independent' : answer.status,
-          }))
+          learningStore.set((state) => recordAnswer(state, answer))
           setActive(current.id)
           setFinished(current.id)
           if (answer.status !== 'revealed') logActivity('tactics')

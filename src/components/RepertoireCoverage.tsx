@@ -1,7 +1,8 @@
 import { BookmarkCheck, ChevronRight, RotateCcw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Course } from '../lib/courses'
-import { boardFrom, lookupPosition, openingStudioStore, type DatabasePosition } from '../lib/openingStudio'
+import { guideReplies, openingCandidates } from '../lib/openingGuide'
+import { boardFrom, branchesFor, courseGraph, lookupPosition, openingStudioStore, repertoireKey, toUci, type DatabasePosition } from '../lib/openingStudio'
 import { moveLabel } from '../lib/pgn'
 import { coveragePositions, coverageReplies } from '../lib/repertoireCoverage'
 import { useStore } from '../lib/storage'
@@ -27,7 +28,7 @@ export function RepertoireCoverage({
   const [approved, setApproved] = useState(!course.custom)
   const [attempt, setAttempt] = useState(0)
   const [samples, setSamples] = useState<Record<string, DatabasePosition | null>>({})
-  const [onlyGaps, setOnlyGaps] = useState(true)
+  const [onlyGaps, setOnlyGaps] = useState(false)
 
   useEffect(() => {
     if (!approved || !positions.length) return
@@ -47,7 +48,7 @@ export function RepertoireCoverage({
 
   const groups = positions.map((position) => {
     const data = samples[position.key]
-    const replies = data ? coverageReplies(course, position, data, saved.moves) : []
+    const replies = coverageReplies(course, position, data ?? null, saved.moves)
     return { position, data, replies }
   })
   const checked = groups.filter(({ data }) => data !== undefined).length
@@ -59,14 +60,15 @@ export function RepertoireCoverage({
     <section className="work-panel coverage-panel" aria-labelledby="coverage-title">
       <div className="work-panel-header">
         <div>
-          <h2 id="coverage-title">Пробелы в репертуаре</h2>
+          <h2 id="coverage-title">Карта репертуара</h2>
           <p>
-            До трёх самых частых ответов соперника в каждой проверенной позиции. Ответ считается подготовленным, когда
-            вы сохранили свой ход.
+            До семи позиций и трёх частых ответов на каждую по базе мастеров Lichess (от 3%).
+            Важные редкие отклонения отмечены отдельно. Статус подготовки зависит от вашего сохранённого ответа.
           </p>
         </div>
         <BookmarkCheck size={24} aria-hidden="true" />
       </div>
+      <VariationTree key={`${course.id}/${path.join(',')}`} course={course} path={path} onOpen={onOpen} onTrain={onTrain} />
       {!positions.length && <p className="work-tip">Перейдите к позиции, где сопернику предстоит сделать ход.</p>}
       {!approved && !!positions.length && (
         <div className="work-toolbar">
@@ -130,14 +132,17 @@ export function RepertoireCoverage({
                         <div>
                           <strong>{moveLabel(position.moves.length, reply.san)}</strong>
                           <small>
-                            {percentage.format(reply.share)} · {reply.count.toLocaleString('ru-RU')} партий
+                            {reply.important && 'Важное отклонение · '}
+                            {reply.count > 0 ? `${percentage.format(reply.share)} · ${reply.count.toLocaleString('ru-RU')} партий` : 'Частота не указана'}
                           </small>
                           <span className="coverage-meter" aria-hidden="true">
                             <i style={{ width: `${reply.share * 100}%` }} />
                           </span>
                         </div>
                         <span className={`coverage-mark ${reply.covered ? 'covered' : ''}`}>
-                          {reply.covered ? 'Ответ сохранён' : 'Нет ответа'}
+                          {reply.covered
+                            ? (saved.reviews[repertoireKey(course.id, boardFrom(next).fen())]?.progress.due ?? Infinity) <= Date.now() ? 'К повторению' : 'Ответ сохранён'
+                            : 'Ответ не записан'}
                         </span>
                         <div className="coverage-actions">
                           <button className="work-button small outline" onClick={() => onOpen(next)}>
@@ -159,6 +164,60 @@ export function RepertoireCoverage({
           </a>
         </>
       )}
+    </section>
+  )
+}
+
+function VariationTree({ course, path, onOpen, onTrain }: Parameters<typeof RepertoireCoverage>[0]) {
+  const saved = useStore(openingStudioStore)
+  const [line, setLine] = useState(path)
+  const [showAll, setShowAll] = useState(false)
+  const graph = useMemo(() => courseGraph(course, []), [course])
+  const board = useMemo(() => boardFrom(line), [line])
+  const key = repertoireKey(course.id, board.fen())
+  const history = board.history()
+  const ownTurn = board.turn() === course.side[0]
+  const legal = board.moves({ verbose: true })
+  const important = new Set(guideReplies(course, board))
+  const planned = new Set(openingCandidates(course, board, branchesFor(board.fen(), graph)).map(({ uci }) => uci))
+  const preferred = legal.filter((move) => planned.has(toUci(move)) || important.has(toUci(move)) || saved.moves[key] === toUci(move))
+  const choices = showAll || preferred.length === 0 ? [...preferred, ...legal.filter((move) => !preferred.includes(move))] : preferred
+  const select = (moves: string[]) => {
+    setLine(moves)
+    setShowAll(false)
+  }
+  return (
+    <section className="coverage-node variation-tree" aria-labelledby="variation-tree-title">
+      <h3 id="variation-tree-title">Дерево ходов</h3>
+      <nav className="variation-plys" aria-label="Ходы выбранной ветки">
+        <button className="work-button small outline" aria-current={!line.length ? 'step' : undefined} onClick={() => select([])}>Старт</button>
+        {history.map((san, index) => (
+          <button className="work-button small outline" key={index} aria-current={index === line.length - 1 ? 'step' : undefined} onClick={() => select(line.slice(0, index + 1))}>
+            {moveLabel(index, san)}
+          </button>
+        ))}
+      </nav>
+      <p className="work-muted">{choices.length ? (ownTurn ? 'Ваши продолжения' : 'Ответы соперника') : 'Партия окончена'}</p>
+      <div className="variation-plys">
+        {choices.map((move) => {
+          const uci = toUci(move)
+          const label = saved.moves[key] === uci ? 'Мой ход' : important.has(uci) ? 'Важное отклонение' : planned.has(uci) ? 'Ветка курса' : ''
+          return (
+            <button className="work-button small outline" key={uci} onClick={() => select([...line, uci])}>
+              {moveLabel(line.length, move.san)}{label && <small>{label}</small>}
+            </button>
+          )
+        })}
+      </div>
+      {!!preferred.length && preferred.length < legal.length && (
+        <button className="work-link" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? 'Свернуть остальные ходы' : `Все ходы (${legal.length})`}
+        </button>
+      )}
+      <div className="work-toolbar small">
+        <button className="work-button small" onClick={() => onOpen(line)}>Открыть на доске</button>
+        <button className="work-button small outline" disabled={board.isGameOver()} onClick={() => onTrain(line)}>Тренировать эту позицию</button>
+      </div>
     </section>
   )
 }

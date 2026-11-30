@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  Copy,
   GitBranch,
   Library,
   Play,
@@ -16,7 +17,7 @@ import {
   Swords,
   Target,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
 import { OpeningTactics } from '../components/OpeningTactics'
@@ -27,17 +28,21 @@ import { MODEL_STOPS, OPENING_PLANS } from '../data/openingPlans'
 import { askBot } from '../engine/client'
 import { botGameInProgress, startPositionGame } from '../lib/botGame'
 import { positionKey, sideToColor, type Course } from '../lib/courses'
+import { calculateOpening, courseAgainst, guideNote, guideReplies, moveConsequence, openingCandidates, openingPrompt, openingThreat } from '../lib/openingGuide'
 import {
   boardFrom,
   branchesFor,
   courseGraph,
   courseStart,
+  dueOpeningReviews,
   loadContinuations,
   loadDatabaseGame,
   loadGames,
   loadNamed,
   lookupPosition,
   openingStudioStore,
+  recordOpeningReview,
+  rememberOpening,
   repertoireKey,
   toUci,
   type Branch,
@@ -50,18 +55,19 @@ import {
 } from '../lib/openingStudio'
 import { moveLabel, ruSan } from '../lib/pgn'
 import { describeMoment } from '../lib/review'
+import { isDue, practiceOrder } from '../lib/srs'
 import { useStore } from '../lib/storage'
-import { botGameStore } from '../store'
+import { botGameStore, progressStore } from '../store'
 import '../opening-editorial.css'
 
 type Tab = 'moves' | 'plans' | 'games' | 'practice' | 'coverage' | 'tactics'
 const TABS: { id: Tab; name: string; icon: typeof GitBranch }[] = [
-  { id: 'moves', name: 'Варианты', icon: GitBranch },
+  { id: 'moves', name: 'Изучение', icon: GitBranch },
+  { id: 'practice', name: 'Тренировка', icon: Swords },
+  { id: 'coverage', name: 'Карта репертуара', icon: BookmarkCheck },
+  { id: 'tactics', name: 'Задачи', icon: Target },
   { id: 'plans', name: 'Планы', icon: BookOpen },
   { id: 'games', name: 'Партии', icon: Library },
-  { id: 'practice', name: 'Тренировка', icon: Swords },
-  { id: 'coverage', name: 'Пробелы', icon: BookmarkCheck },
-  { id: 'tactics', name: 'Задачи', icon: Target },
 ]
 const ReplayBoard3D = lazy(() => import('../visual/ReplayBoard3D'))
 const count = (move: { white: number; draws: number; black: number }) => move.white + move.draws + move.black
@@ -104,7 +110,7 @@ function Studio({ course }: { course: Course }) {
     } catch {
       /* obsolete or invalid link */
     }
-    return seed
+    return []
   })
   const [ply, setPly] = useState(timeline.length)
   const path = useMemo(() => timeline.slice(0, ply), [timeline, ply])
@@ -112,8 +118,10 @@ function Studio({ course }: { course: Course }) {
   const [databaseGame, setDatabaseGame] = useState<ModelGame>()
   const [continuations, setContinuations] = useState<Continuations>({})
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadNamed>>>()
+  const [showNamed, setShowNamed] = useState(false)
+  const [shareStatus, setShareStatus] = useState('')
   const [gameState, setGameState] = useState<'loading' | 'ready' | 'error'>(course.custom ? 'ready' : 'loading')
-  const [practiceSeed, setPracticeSeed] = useState<string[] | null>(null)
+  const [practiceSeed, setPracticeSeed] = useState<string[] | null>(supplied !== null ? timeline : null)
   const [oriented, setOriented] = useState(course.side)
   const [remote, setRemote] = useState(!course.custom)
   const rawTab = params.get('tab')
@@ -123,15 +131,25 @@ function Studio({ course }: { course: Course }) {
   const fen = board.fen()
   const history = useMemo(() => boardFrom(timeline).history({ verbose: true }), [timeline])
   const local = useMemo(() => branchesFor(fen, graph, catalog), [fen, graph, catalog])
+  const learned = useMemo(() => openingCandidates(course, board, local), [course, board, local])
+  const recent = saved.recent[course.id]
+  const against = courseAgainst(course)
+  const fetchGames = tab === 'games' || tab === 'plans' || (tab === 'moves' && showNamed)
+  const fetchContinuations = tab === 'moves' && learned.length === 0 && path.length >= 8
 
   useEffect(() => {
+    if (!showNamed) return
     let live = true
     void loadNamed()
       .then((result) => {
         if (live) setCatalog(result)
       })
       .catch(() => {})
-    if (!course.custom)
+    return () => { live = false }
+  }, [showNamed])
+  useEffect(() => {
+    if (course.custom || !fetchGames) return
+    let live = true
       void loadGames(course.id)
         .then((result) => {
           if (live) {
@@ -142,7 +160,11 @@ function Studio({ course }: { course: Course }) {
         .catch(() => {
           if (live) setGameState('error')
         })
-    if (!course.custom)
+    return () => { live = false }
+  }, [course.id, course.custom, fetchGames])
+  useEffect(() => {
+    if (course.custom || !fetchContinuations) return
+    let live = true
       void loadContinuations(course.id)
         .then((result) => {
           if (live) setContinuations(result)
@@ -151,47 +173,75 @@ function Studio({ course }: { course: Course }) {
     return () => {
       live = false
     }
-  }, [course.id, course.custom])
+  }, [course.id, course.custom, fetchContinuations])
 
-  const chooseTab = (next: Tab) => {
+  const setLocation = (next: Tab, moves: string[], repeat = false) => {
     setParams(
       (current) => {
         const nextParams = new URLSearchParams(current)
         if (next === 'moves') nextParams.delete('tab')
         else nextParams.set('tab', next)
+        nextParams.set('position', moves.join(','))
+        if (next === 'practice' && repeat) nextParams.set('repeat', '1')
+        else nextParams.delete('repeat')
         return nextParams
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     )
-    if (next !== 'practice') setPracticeSeed(null)
   }
-  const remember = (moves: string[]) =>
-    openingStudioStore.set((state) => ({ ...state, last: { courseId: course.id, moves } }))
-  const go = (next: string[]) => {
+  const chooseTab = (next: Tab) => {
+    if (next !== 'practice') setPracticeSeed(null)
+    setLocation(next, next === 'practice' ? practiceSeed ?? [] : path)
+  }
+  const go = (next: string[], target: Tab = tab) => {
     setTimeline(next)
     setPly(next.length)
-    remember(next)
+    setShareStatus('')
+    if (next.length) rememberOpening(course.id, next)
+    setLocation(target, next)
   }
   const seek = (index: number) => {
     setPly(index)
-    remember(timeline.slice(0, index))
+    setShareStatus('')
+    const next = timeline.slice(0, index)
+    if (next.length) rememberOpening(course.id, next)
+    setLocation(tab, next)
   }
   const enterMove = (uci: string) => {
     try {
       new Chess(fen).move(uci)
+      if (board.turn() === sideToColor(course.side) && (learned.some((move) => move.uci === uci) || saved.moves[repertoireKey(course.id, fen)] === uci))
+        recordOpeningReview(course.id, path)
       go([...path, uci])
       return true
     } catch {
       return false
     }
   }
-  const openVariation = (next: string[]) => {
-    go(next)
-    chooseTab('moves')
-  }
-  const trainVariation = (next: string[]) => {
-    chooseTab('practice')
+  const openVariation = (next: string[]) => go(next, 'moves')
+  const trainVariation = (next: string[], repeat = false) => {
     setPracticeSeed(next)
+    setLocation('practice', next, repeat)
+  }
+  const resumeCourse = () => {
+    if (!recent) return
+    try {
+      boardFrom(recent)
+      openVariation(recent)
+    } catch {
+      openVariation([])
+    }
+  }
+  const copyPosition = async () => {
+    try {
+      const url = new URL(window.location.href)
+      const position = new URLSearchParams({ position: path.join(',') })
+      url.hash = `/openings/${course.id}?${position}`
+      await navigator.clipboard.writeText(url.href)
+      setShareStatus('Ссылка на позицию скопирована.')
+    } catch {
+      setShareStatus('Скопируйте ссылку из адресной строки.')
+    }
   }
   const setFavourite = () =>
     openingStudioStore.set((state) => ({
@@ -233,16 +283,29 @@ function Studio({ course }: { course: Course }) {
         </button>
       </header>
       <nav aria-label="Разделы дебюта" className="work-tabs opening-editorial-tabs">
-        {TABS.map(({ id, name, icon: Icon }) => (
+        {TABS.slice(0, 3).map(({ id, name, icon: Icon }) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => chooseTab(id)}>
             <Icon size={18} />
             {name}
           </button>
         ))}
+        <details className="opening-extra">
+          <summary>Ещё</summary>
+          <div>
+            {TABS.slice(3).map(({ id, name, icon: Icon }) => (
+              <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={(event) => {
+                chooseTab(id)
+                event.currentTarget.closest('details')?.removeAttribute('open')
+              }}><Icon size={16} />{name}</button>
+            ))}
+          </div>
+        </details>
       </nav>
       {tab === 'moves' && (
         <div className="work-split opening-split opening-reading-layout">
-          <section className="opening-board-column work-branch-landing" id="opening-board-top" tabIndex={-1}>
+          <section className="opening-board-column">
+            <div className="opening-board-position work-branch-landing" id="opening-board-top" tabIndex={-1}>
+              <p className="opening-turn-guide" role="status">{openingPrompt(course, board)}</p>
             <StudyBoard
               board={board}
               orientation={oriented}
@@ -250,24 +313,41 @@ function Studio({ course }: { course: Course }) {
               onFlip={() => setOriented(oriented === 'white' ? 'black' : 'white')}
               label="Варианты дебюта"
             />
+            </div>
             <MoveTimeline history={history} ply={ply} onSeek={seek} />
-            <button
-              className="work-button outline branch-jump"
-              onClick={() => focusOpeningSection('opening-next-move')}
-            >
-              Посмотреть варианты хода <ChevronRight size={16} />
-            </button>
-            <div className="work-toolbar">
+            <div className="work-toolbar opening-board-actions">
+              <button className="work-button" onClick={() => openVariation([])}>Изучить с начала</button>
+              {!!recent?.length && recent.join(',') !== path.join(',') && <button className="work-button outline" onClick={resumeCourse}>Продолжить</button>}
               <PositionGameButton board={board} path={path} course={course} />
               <button className="work-button outline" onClick={() => trainVariation(path)}>
                 Тренировать отсюда
               </button>
-              <button className="work-link" onClick={() => go(seed)}>
-                К развилке курса
-              </button>
+              {!!seed.length && <button className="work-link" onClick={() => go(seed)}>К ключевой позиции</button>}
+              <button className="work-link" onClick={() => void copyPosition()}><Copy size={16} /> Ссылка на позицию</button>
+              {shareStatus && <span className="work-muted" role="status">{shareStatus}</span>}
             </div>
           </section>
           <div className="opening-side">
+            <MoveChoices
+              key={fen}
+              board={board}
+              path={path}
+              course={course}
+              local={local}
+              authored={learned}
+              playedNote={history[ply - 1] ? branchesFor(history[ply - 1].before, graph).find((step) => step.uci === toUci(history[ply - 1]))?.comment : undefined}
+              against={against}
+              named={showNamed}
+              onNamed={setShowNamed}
+              onMove={enterMove}
+              prepared={continuations[positionKey(fen)]}
+              database={remote}
+              onDatabase={setRemote}
+              onGame={(game) => {
+                setDatabaseGame(game)
+                chooseTab('games')
+              }}
+            />
             {introduction && (
               <section className="opening-plan-preview" aria-labelledby="opening-plan-title">
                 <p className="work-kicker">План дебюта</p>
@@ -280,21 +360,6 @@ function Studio({ course }: { course: Course }) {
                 </button>
               </section>
             )}
-            <MoveChoices
-              key={positionKey(fen)}
-              board={board}
-              path={path}
-              course={course}
-              local={local}
-              onMove={enterMove}
-              prepared={continuations[positionKey(fen)]}
-              database={remote}
-              onDatabase={setRemote}
-              onGame={(game) => {
-                setDatabaseGame(game)
-                chooseTab('games')
-              }}
-            />
             <details className="work-panel work-details opening-lines">
               <summary>
                 <GitBranch size={17} aria-hidden="true" /> Перейти к учебной ветке <span>{course.lines.length}</span>
@@ -356,17 +421,19 @@ function Studio({ course }: { course: Course }) {
       )}
       {tab === 'practice' && (
         <OpeningPractice
-          key={(practiceSeed ?? seed).join(',')}
+          key={(practiceSeed ?? []).join(',') + (params.get('repeat') ?? '')}
           course={course}
           graph={graph}
           named={catalog}
-          initial={practiceSeed ?? seed}
+          initial={practiceSeed ?? []}
+          repeat={params.get('repeat') === '1'}
+          onTrain={trainVariation}
         />
       )}
       {tab === 'coverage' && (
         <RepertoireCoverage course={course} path={path} onOpen={openVariation} onTrain={trainVariation} />
       )}
-      {tab === 'tactics' && <OpeningTactics course={course} />}
+      {tab === 'tactics' && <OpeningTactics course={course} path={path} />}
     </div>
   )
 }
@@ -461,6 +528,11 @@ function MoveChoices({
   path,
   course,
   local,
+  authored,
+  playedNote,
+  against,
+  named,
+  onNamed,
   prepared,
   onMove,
   database,
@@ -471,6 +543,11 @@ function MoveChoices({
   path: string[]
   course: Course
   local: Branch[]
+  authored: Branch[]
+  playedNote?: string
+  against: string[]
+  named: boolean
+  onNamed: (active: boolean) => void
   onMove: (uci: string) => boolean
   prepared?: [string, number][]
   database: boolean
@@ -482,16 +559,34 @@ function MoveChoices({
   const saved = useStore(openingStudioStore)
   const key = repertoireKey(course.id, fen)
   const savedMove = saved.moves[key]
+  const userTurn = board.turn() === sideToColor(course.side)
+  const note = guideNote(course, board)
+  const dangerous = useMemo(() => userTurn ? [] : guideReplies(course, board), [course, board, userTurn])
   const [state, setState] = useState<{ status: 'ready' | 'error'; data?: DatabasePosition; message?: string }>()
   const [retry, setRetry] = useState(0)
-  const [limit, setLimit] = useState(7)
+  const [limit, setLimit] = useState(4)
   const [showLegal, setShowLegal] = useState(false)
   const [calculating, setCalculating] = useState(false)
   const [calculated, setCalculated] = useState<Candidates>()
+  const [sampleReply, setSampleReply] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [gettingGame, setGettingGame] = useState<string>()
   const [gameError, setGameError] = useState('')
   const [gameLoad, setGameLoad] = useState<AbortController>()
+  const [engineRetry, setEngineRetry] = useState(0)
+  const autoCalculate = userTurn && legal.length > 0 && !board.isGameOver() && !authored.length && !savedMove
+  useEffect(() => {
+    if (!autoCalculate) return
+    let current = true
+    void calculateOpening(fen).then((result) => {
+      if (!current) return
+      setCalculated(result.candidates)
+      setSampleReply(result.reply)
+    }).catch(() => {
+      if (current) setError('Расчёт сейчас недоступен. Все легальные ходы можно сыграть на доске.')
+    })
+    return () => { current = false }
+  }, [autoCalculate, fen, engineRetry])
   useEffect(() => () => gameLoad?.abort(), [gameLoad])
   useEffect(() => {
     if (!database || board.isGameOver()) return
@@ -516,10 +611,12 @@ function MoveChoices({
   const live = database ? state?.data : undefined
   const observed = new Map<string, DatabaseMove>(live?.moves.map((move) => [move.uci, move]))
   const known = new Map(local.map((move) => [move.uci, move]))
+  authored.forEach((move) => known.set(move.uci, move))
   const scores = new Map(calculated ? calculated.map((move) => [move.uci, move.score]) : prepared)
   const all = legal.filter(
     (move) =>
       showLegal ||
+      dangerous.includes(toUci(move)) ||
       known.has(toUci(move)) ||
       observed.has(toUci(move)) ||
       scores.has(toUci(move)) ||
@@ -529,9 +626,12 @@ function MoveChoices({
     const uci = toUci(move)
     return [
       uci === savedMove ? 1 : 0,
+      uci === note?.reply ? 1 : 0,
+      dangerous.includes(uci) ? 1 : 0,
       known.get(uci)?.source === 'course' ? 1 : 0,
-      count(observed.get(uci) ?? { white: 0, draws: 0, black: 0 }),
+      uci === calculated?.[0]?.uci ? 1 : 0,
       scores.get(uci) ?? -100_000,
+      count(observed.get(uci) ?? { white: 0, draws: 0, black: 0 }),
       known.has(uci) ? 1 : 0,
     ]
   }
@@ -541,7 +641,8 @@ function MoveChoices({
     for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]
     return a.san.localeCompare(b.san)
   })
-  const save = (uci: string) =>
+  const save = (uci: string) => {
+    if (savedMove !== uci) recordOpeningReview(course.id, path)
     openingStudioStore.set((previous) => {
       const moves = { ...previous.moves }
       const positions = { ...previous.positions }
@@ -559,12 +660,14 @@ function MoveChoices({
         courses: previous.courses.includes(course.id) ? previous.courses : [...previous.courses, course.id],
       }
     })
+  }
   const runEngine = async () => {
     setCalculating(true)
     setError('')
     try {
-      const result = await askBot({ kind: 'candidates', startFen: fen, moves: [], timeMs: 700 })
-      setCalculated(result.candidates ?? [])
+      const result = await calculateOpening(fen)
+      setCalculated(result.candidates)
+      setSampleReply(result.reply)
     } catch {
       setError('Расчёт не завершился. Попробуйте ещё раз.')
     } finally {
@@ -604,6 +707,13 @@ function MoveChoices({
     }
   }
   const last = board.history({ verbose: true }).at(-1)
+  const first = board.history()[0]
+  const outside = first && against.length > 0 && !against.includes(first)
+  const best = calculated && legal.find((move) => toUci(move) === calculated[0]?.uci)
+  const proposed = legal.find((move) => toUci(move) === (note?.reply ?? authored[0]?.uci)) ?? best
+  const threat = last && openingThreat(board, last)
+  const explanation = proposed && (authored.find((move) => move.uci === toUci(proposed))?.comment ??
+    moveConsequence(new Chess(proposed.after), proposed))
   return (
     <section
       className="work-panel move-panel work-branch-landing"
@@ -613,7 +723,7 @@ function MoveChoices({
     >
       <div className="work-panel-header">
         <div>
-          <h2 id="opening-next-move-title">Продолжения</h2>
+          <h2 id="opening-next-move-title">{userTurn ? 'Ваше продолжение' : 'Ответы соперника'}</h2>
           <p aria-live="polite">
             {last ? `После ${moveLabel(path.length - 1, last.san)}` : 'Начальная позиция'}
             {!board.isGameOver() && (board.turn() === 'w' ? ' · ход белых' : ' · ход чёрных')}
@@ -627,14 +737,20 @@ function MoveChoices({
           К доске
         </button>
       </div>
-      {last &&
-        (() => {
-          const previous = boardFrom(path.slice(0, -1))
-          const comment = course.lines
-            .flatMap((line) => line.moves)
-            .find((m) => positionKey(m.fenBefore) === positionKey(previous.fen()) && toUci(m) === toUci(last))?.comment
-          return comment ? <p className="work-tip">{comment}</p> : null
-        })()}
+      <p className="work-tip opening-position-idea">{note?.text ?? playedNote ?? (last
+        ? moveConsequence(board, last)
+        : against.length
+          ? `Курс рассчитан на ${against.map((san) => `1.${notation(san)}`).join(' или ')}. Выберите первый ход белых.`
+          : `${course.summary} Сделайте первый ход, чтобы открыть ответы соперника.`)}</p>
+      {outside && <p className="work-muted">Первый ход {notation(first)} ведёт в другую систему. Можно исследовать эту позицию или <Link className="work-link" to={`/openings?side=black&against=${encodeURIComponent(first)}`}>открыть подходящие курсы</Link>.</p>}
+      {autoCalculate && !calculated && !error && <p className="work-muted" role="status">Подбираем продолжение и возможный ответ соперника…</p>}
+      {best && userTurn && (
+        <p className="work-tip" role="status">
+          <strong>Короткий расчёт · {notation(best.san)}</strong>
+          {sampleReply && ` · возможный ответ ${sampleReply}.`}
+          {' '}Проверьте оба хода на доске.
+        </p>
+      )}
       {database && state?.status === 'error' && (
         <p className="work-muted" role="status">
           {state.message}{' '}
@@ -652,6 +768,7 @@ function MoveChoices({
       {error && (
         <p className="work-muted" role="status">
           {error}
+          {' '}<button className="work-link" onClick={() => { setError(''); if (autoCalculate) setEngineRetry((n) => n + 1); else void runEngine() }}>Повторить расчёт</button>
         </p>
       )}
       {board.isGameOver() ? (
@@ -676,15 +793,16 @@ function MoveChoices({
                 className="branch-main"
                 onClick={() => {
                   if (onMove(uci)) {
-                    requestAnimationFrame(() =>
-                      focusOpeningSection('opening-next-move', window.matchMedia('(max-width: 720px)').matches),
-                    )
+                    requestAnimationFrame(() => {
+                      const mobile = window.matchMedia('(max-width: 720px)').matches
+                      focusOpeningSection(mobile ? 'opening-board-top' : 'opening-next-move', mobile)
+                    })
                   }
                 }}
               >
                 <strong>{notation(move.san)}</strong>
                 <span className="branch-source" title={source?.comment ?? source?.label}>
-                  {source?.comment ??
+                  {dangerous.includes(uci) ? 'Важное отклонение' : source?.comment ??
                     (source
                       ? SOURCE[source.source]
                       : stats
@@ -744,18 +862,30 @@ function MoveChoices({
             className="work-link"
             onClick={() => {
               setShowLegal(!showLegal)
-              setLimit(showLegal ? 7 : legal.length)
+              setLimit(showLegal ? 4 : legal.length)
             }}
           >
             {showLegal ? 'Только варианты' : `Все легальные ходы (${legal.length})`}
           </button>
         )}
       </div>
+      {!board.isGameOver() && (last || proposed) && (
+        <details className="work-details opening-sources">
+          <summary>Что происходит в позиции</summary>
+          <dl className="variation-ideas">
+            {last && <div><dt>Что изменилось</dt><dd>{moveConsequence(board, last)}</dd></div>}
+            {last && <div><dt>На что обратить внимание</dt><dd>{threat ?? 'Проверьте шахи, взятия и фигуры без защиты.'}</dd></div>}
+            {userTurn && proposed && <div><dt>Зачем играть {notation(proposed.san)}</dt><dd>{explanation}</dd></div>}
+            <div><dt>Следующий план</dt><dd>{userTurn && sampleReply ? `Разыграйте ${sampleReply} и оцените новую позицию.` : 'Выберите ответ соперника и проверьте, можно ли продолжать прежний план.'}</dd></div>
+          </dl>
+        </details>
+      )}
       {!!scores.size && (
-        <p className="work-muted">Оценка в пешках с точки зрения стороны, чей ход. Это короткий расчёт.</p>
+        <p className="work-muted">Оценка в пешках с точки зрения стороны, чей ход. Короткий расчёт служит ориентиром.</p>
       )}
       <details className="work-details opening-sources">
         <summary>База партий и расчёт</summary>
+        <label className="coverage-filter"><input type="checkbox" checked={named} onChange={(event) => onNamed(event.target.checked)} /> Именованные варианты и ветки из партий курса</label>
         <div className="database-controls">
           <label>
             База партий
@@ -1132,14 +1262,18 @@ function OpeningPractice({
   graph,
   named,
   initial,
+  onTrain,
+  repeat,
 }: {
   course: Course
   graph: ReturnType<typeof courseGraph>
   named?: NamedCatalog
   initial: string[]
+  onTrain: (path: string[], repeat: boolean) => void
+  repeat: boolean
 }) {
   const [path, setPath] = useState(initial)
-  const [mode, setMode] = useState<'book' | 'varied'>('varied')
+  const [mode, setMode] = useState<'book' | 'varied'>(repeat ? 'book' : 'varied')
   const [notice, setNotice] = useState('')
   const [help, setHelp] = useState(false)
   const [mistakes, setMistakes] = useState(0)
@@ -1147,22 +1281,28 @@ function OpeningPractice({
   const [lastTurn, setLastTurn] = useState<Move>()
   const [analysis, setAnalysis] = useState<{ move: Move; text: string }>()
   const [checking, setChecking] = useState(false)
+  const analysisRequest = useRef(0)
   const [retry, setRetry] = useState(0)
+  const [botFailed, setBotFailed] = useState(false)
   const saved = useStore(openingStudioStore)
+  const lineProgress = useStore(progressStore)
   const board = useMemo(() => boardFrom(path), [path])
   const fen = board.fen()
   const side = sideToColor(course.side)
   const branches = useMemo(() => branchesFor(fen, graph, named), [fen, graph, named])
   const savedUci = saved.moves[repertoireKey(course.id, fen)]
-  const authored = branches.filter((m) => m.source === 'course')
-  const userTurn = !board.isGameOver() && board.turn() === side
+  const authored = openingCandidates(course, board, branches)
+  const finished = played >= 6 || board.isGameOver()
+  const userTurn = !finished && board.turn() === side
   const expect = savedUci ? [savedUci] : authored.map((m) => m.uci)
+  const due = dueOpeningReviews(saved, course.id)
+  const dueLines = practiceOrder(course.lines, lineProgress).filter((line) => isDue(lineProgress[line.key]))
   useEffect(() => {
-    if (board.isGameOver() || board.turn() === side) return
+    if (finished || board.turn() === side) return
     let cancelled = false
     const timer = setTimeout(async () => {
       try {
-        const book = branches.filter((m) => m.source === 'course')
+        const book = openingCandidates(course, board, branches)
         const detour = branches.filter((m) => m.source !== 'course')
         let move: string | null = null
         if (mode === 'varied' && book.length && Math.random() < 0.35) {
@@ -1177,21 +1317,28 @@ function OpeningPractice({
           new Chess(fen).move(move)
           setPath([...path, move])
           setHelp(false)
+          setBotFailed(false)
           setNotice(
             book.length && !book.some((m) => m.uci === move)
               ? 'Соперник свернул с учебной линии. Найдите ответ по позиции.'
               : '',
           )
-        } else if (!cancelled) setNotice('Ответ не найден. Нажмите «Повторить ответ».')
+        } else if (!cancelled) {
+          setBotFailed(true)
+          setNotice('Ответ не найден. Нажмите «Повторить ответ».')
+        }
       } catch {
-        if (!cancelled) setNotice('Расчёт прервался. Нажмите «Повторить ответ».')
+        if (!cancelled) {
+          setBotFailed(true)
+          setNotice('Расчёт прервался. Нажмите «Повторить ответ».')
+        }
       }
     }, 550)
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [board, side, branches, fen, path, mode, retry])
+  }, [board, side, branches, fen, path, mode, retry, course, finished])
   const play = (input: BoardMove) => {
     if (!userTurn) return false
     const uci = toUci(input)
@@ -1201,41 +1348,53 @@ function OpeningPractice({
     } catch {
       return false
     }
-    if (mode === 'book' && expect.length && !expect.includes(uci)) {
-      setNotice('В вашем репертуаре записан другой ответ. Попробуйте ещё раз или включите свободную практику.')
-      setMistakes((n) => n + 1)
-      return false
+    const matches = expect.includes(uci)
+    const alternate = authored.some((step) => step.uci === uci)
+    if (mode === 'book' && expect.length) {
+      if (!matches) setMistakes((n) => n + 1)
+      recordOpeningReview(course.id, path, matches && !help ? 0 : 1)
     }
     setPath([...path, uci])
     setHelp(false)
     setPlayed((n) => n + 1)
     setLastTurn(move)
     setNotice(
-      expect.includes(uci)
+      matches
         ? `Ход из репертуара. ${authored.find((m) => m.uci === uci)?.comment ?? ''}`
-        : `${notation(move.san)} сыгран. Следите за ответом соперника.`,
+        : alternate
+          ? 'Ход есть в учебных вариантах. В вашем репертуаре сохранён другой ответ.'
+          : expect.length
+            ? `${notation(move.san)} — другой ход. Разберите его и сравните с записью.`
+            : 'Ответ в репертуаре пока не задан. Позицию можно разобрать и сохранить свой ход.',
     )
+    if (mode === 'book' && !matches) void analyseTurn(move)
     return true
   }
   const analyseTurn = async (move: Move) => {
+    const request = ++analysisRequest.current
     setChecking(true)
     try {
       const best = await askBot({ kind: 'best', startFen: move.before, moves: [], timeMs: 450 })
       const recommendation = best.move ? new Chess(move.before).move(best.move) : null
       const after = new Chess(move.after)
       const reply = after.isGameOver()
-        ? null
-        : (await askBot({ kind: 'best', startFen: move.after, moves: [], timeMs: 450 })).move
-      const answer = reply ? new Chess(move.after).move(reply) : null
+        ? { move: null, score: after.isCheckmate() ? -30000 : 0 }
+        : await askBot({ kind: 'best', startFen: move.after, moves: [], timeMs: 450 })
+      if (request !== analysisRequest.current) return
+      const answer = reply.move ? new Chess(move.after).move(reply.move) : null
+      const loss = Math.max(0, best.score + reply.score)
+      const description = recommendation ? describeMoment(move, recommendation.san, reply.move) : undefined
       const comparison =
         !recommendation || recommendation.san === move.san
           ? 'Ваш ход совпал с первым выбором движка.'
-          : `Для сравнения посмотрите ${notation(recommendation.san)}. ${describeMoment(move, recommendation.san, reply).explanation}`
+          : loss < 75
+            ? `Разумная альтернатива по короткому расчёту. Сравните её с ${notation(recommendation.san)}.`
+            : `${description?.skill === 'king' || description?.skill === 'safety' ? 'Пропущена угроза. ' : ''}${description?.explanation ?? ''} Рекомендация — ${notation(recommendation.san)}.`
       setAnalysis({ move, text: answer ? `${comparison} Один из ответов — ${notation(answer.san)}.` : comparison })
     } catch {
-      setAnalysis({ move, text: 'Расчёт прервался. Попробуйте ещё раз.' })
+      if (request === analysisRequest.current) setAnalysis({ move, text: 'Расчёт прервался. Попробуйте ещё раз.' })
     } finally {
-      setChecking(false)
+      if (request === analysisRequest.current) setChecking(false)
     }
   }
   return (
@@ -1257,6 +1416,10 @@ function OpeningPractice({
               setNotice('')
               setHelp(false)
               setLastTurn(undefined)
+              setAnalysis(undefined)
+              analysisRequest.current++
+              setChecking(false)
+              setBotFailed(false)
             }}
           >
             <RotateCcw size={16} /> Заново
@@ -1284,8 +1447,9 @@ function OpeningPractice({
             ? 'В знакомых позициях воспроизведите сохранённый или учебный ход.'
             : 'Бот меняет ответы. Если он вышел из знакомой линии, проверьте угрозы и продолжайте игру.'}
         </p>
+        {userTurn && mode === 'book' && !expect.length && <p className="work-tip">Позиция ещё не в репертуаре. Сыграйте ход для разбора. Он не будет оценён как повторение.</p>}
         <p className="work-tip" role="status">
-          {notice ||
+          {finished ? (board.isGameOver() ? 'Позиция доиграна.' : 'Учебный отрезок завершён. Разберите последний ход или выберите новую позицию.') : notice ||
             (board.isGameOver()
               ? 'Партия окончена.'
               : userTurn
@@ -1296,11 +1460,12 @@ function OpeningPractice({
           <button className="work-button outline" disabled={!userTurn || !expect.length} onClick={() => setHelp(true)}>
             <CircleHelp size={16} /> Вспомнить ответ
           </button>
-          {!userTurn && notice && !board.isGameOver() && (
+          {!userTurn && botFailed && !finished && (
             <button
               className="work-link"
               onClick={() => {
                 setNotice('')
+                setBotFailed(false)
                 setRetry(retry + 1)
               }}
             >
@@ -1336,8 +1501,8 @@ function OpeningPractice({
           </div>
         )}
         <p className="work-muted">
-          Ваших ходов: {played}
-          {mode === 'book' ? ` · попыток вне записи: ${mistakes}` : ''}
+          Ваших ходов: {played} из 6
+          {mode === 'book' ? ` · ходов вне записи: ${mistakes}` : ''}
         </p>
         <details className="work-details">
           <summary>Ввести ход</summary>
@@ -1359,9 +1524,19 @@ function OpeningPractice({
             </button>
           </form>
         </details>
-        <Link className="work-back" to={`/openings/${course.id}/train?mode=learn`}>
-          <ScanLine size={17} /> Пройти записанную линию с подсказками
-        </Link>
+        <details className="work-details opening-repeat" open>
+          <summary>К повторению · {due.length + dueLines.length}</summary>
+          {due.length === 0 && dueLines.length === 0 && <p className="work-muted">Изучайте или сохраняйте ответы. Они появятся здесь, когда придёт время повторить их с доски.</p>}
+          <div className="work-line-list">
+            {due.slice(0, 6).map(([key, item]) => {
+              let label = 'Начальная позиция'
+              try { label = boardFrom(item.path).history().slice(-3).map(notation).join(' ') || label } catch { return null }
+              return <button key={key} onClick={() => onTrain(item.path, true)}><span>{label}</span><small>{item.progress.mistakes ? `Ошибок: ${item.progress.mistakes}` : 'Повторить'}</small></button>
+            })}
+          </div>
+          {dueLines.length > 0 && <Link className="work-back" to={`/openings/${course.id}/train?mode=practice`}>Повторить записанные линии · {dueLines.length}</Link>}
+          <Link className="work-back" to={`/openings/${course.id}/train?mode=learn`}><ScanLine size={17} /> Пройти записанную линию с подсказками</Link>
+        </details>
       </section>
     </div>
   )

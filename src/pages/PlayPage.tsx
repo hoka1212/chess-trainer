@@ -144,7 +144,7 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
         title="Игра с ботом"
         subtitle="Применяйте дебюты в партии: бот отвечает по теории курса, иногда сворачивает с неё, а дальше играет сам."
       />
-      <Card className="flex flex-col gap-6">
+      <Card className="flex flex-col gap-4">
         <Field label="Дебют">
           <select
             aria-label="Дебют"
@@ -156,23 +156,13 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
             <optgroup label="За белых">{group('white')}</optgroup>
             <optgroup label="За чёрных">{group('black')}</optgroup>
           </select>
-          <p className="mt-2 min-h-[4.25rem] text-sm leading-relaxed text-muted">
+          <p className="mt-2 text-sm leading-relaxed text-muted">
             {course ? course.summary : 'Обычная партия с начальной позиции — бот играет без подсказок курса.'}
           </p>
         </Field>
 
         <Field label="Ваш цвет">
-          {course ? (
-            <Segmented
-              value={course.side}
-              disabled
-              onChange={() => {}}
-              options={[
-                { value: 'white', label: 'Белые' },
-                { value: 'black', label: 'Чёрные' },
-              ]}
-            />
-          ) : (
+          {course ? <p className="text-sm text-muted">Курс за {course.side === 'white' ? 'белых' : 'чёрных'}.</p> : (
             <Segmented
               value={prefs.freeColor}
               onChange={(v) => botPrefsStore.set((p) => ({ ...p, freeColor: v }))}
@@ -183,9 +173,6 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
               ]}
             />
           )}
-          <p className="mt-2 text-sm text-faint">
-            {course ? 'Цвет задаёт курс.' : 'В свободной партии цвет выбираете вы.'}
-          </p>
         </Field>
 
         <Field label="Сила бота">
@@ -196,19 +183,6 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
             options={([1, 2, 3, 4] as BotLevel[]).map((l) => ({ value: l, label: BOT_LEVELS[l].name }))}
           />
           <p className="mt-2 text-sm text-faint">{BOT_LEVELS[prefs.level].description}</p>
-        </Field>
-
-        <Field label="Поведение соперника в дебюте">
-          <Segmented
-            value={prefs.behaviour}
-            disabled={!course}
-            onChange={(v) => botPrefsStore.set((p) => ({ ...p, behaviour: v }))}
-            className="grid grid-cols-1 sm:inline-grid sm:grid-cols-3"
-            options={(Object.keys(BEHAVIOURS) as BotBehaviour[]).map((b) => ({ value: b, label: BEHAVIOURS[b].name }))}
-          />
-          <p className="mt-2 min-h-[4.25rem] text-sm leading-relaxed text-faint">
-            {course ? BEHAVIOURS[prefs.behaviour].description : 'Доступно, когда выбран дебют.'}
-          </p>
         </Field>
 
         <div className="flex flex-wrap gap-2">
@@ -230,6 +204,20 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
             </Button>
           )}
         </div>
+        {course && (
+          <details className="work-details border-t border-line pt-3">
+            <summary>Поведение соперника в дебюте</summary>
+            <div className="mt-3">
+              <Segmented
+                value={prefs.behaviour}
+                onChange={(v) => botPrefsStore.set((p) => ({ ...p, behaviour: v }))}
+                className="grid grid-cols-1 sm:inline-grid sm:grid-cols-3"
+                options={(Object.keys(BEHAVIOURS) as BotBehaviour[]).map((b) => ({ value: b, label: BEHAVIOURS[b].name }))}
+              />
+              <p className="mt-2 text-sm text-muted">{BEHAVIOURS[prefs.behaviour].description}</p>
+            </div>
+          </details>
+        )}
       </Card>
       {record && (
         <p className="mt-4 text-sm text-muted">
@@ -728,7 +716,8 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
             <div className="flex flex-wrap gap-2 pt-3">
               {game.result ? (
                 <>
-                  <Button size="sm" variant="primary" onClick={newGame}>
+                  {game.moves.length > 0 && <ButtonLink size="sm" variant="primary" to="/review?source=bot">Разобрать эту партию</ButtonLink>}
+                  <Button size="sm" onClick={newGame}>
                     <RotateIcon size={16} /> Ещё партия
                   </Button>
                   {course && (
@@ -803,8 +792,8 @@ function GameView({ game, onSetup }: { game: BotGame; onSetup: () => void }) {
                 <li key={habit}>{habit}</li>
               ))}
             </ol>
-            {game.moves.length > 0 && (
-              <ButtonLink to="/review" size="sm">
+            {game.moves.length > 0 && !game.result && (
+              <ButtonLink to="/review?source=bot" size="sm">
                 Разобрать эту партию
               </ButtonLink>
             )}

@@ -1,5 +1,5 @@
 import { Chess, type Square } from 'chess.js'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Chessboard,
   defaultPieces,
@@ -8,6 +8,7 @@ import {
   type SquareHandlerArgs,
 } from 'react-chessboard'
 import { BOARD_THEMES, settingsStore } from '../store'
+import { keyboardSquareStyle, notationInk, useBoardKeys } from '../lib/boardKeys'
 import { MaterialBar } from './MaterialBar'
 import { useStore } from '../lib/storage'
 
@@ -42,6 +43,12 @@ interface ChessBoardProps {
 
 const LAST_MOVE = 'rgba(170, 170, 82, 0.62)'
 const SELECTED = 'rgba(141, 167, 92, 0.78)'
+const PIECE_NAMES = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' } as const
+
+function pieceLabel(piece: NonNullable<ReturnType<Chess['get']>>) {
+  const color = piece.color === 'w' ? 'бел' : 'чёрн'
+  return `${color}${piece.type === 'p' || piece.type === 'r' ? 'ая' : 'ый'} ${PIECE_NAMES[piece.type]}`
+}
 
 function isPromotion(chess: Chess, from: string, to: string): boolean {
   const piece = chess.get(from as Square)
@@ -102,16 +109,39 @@ export function ChessBoard({
   const ownPiece = (pieceType: string | undefined) =>
     !!pieceType && pieceType[0] === canMoveColor && turn === canMoveColor
 
-  const handleSquareClick = ({ piece, square }: SquareHandlerArgs) => {
+  const selectSquare = (square: string) => {
     if (!interactive || pendingPromotion) return
-    if (selected && selected !== square && !ownPiece(piece?.pieceType)) {
+    const piece = chess.get(square as Square)
+    const canSelect = !!piece && piece.color === canMoveColor && turn === canMoveColor
+    if (selected && selected !== square && !canSelect) {
       tryMove(selected, square)
       setSelected(null)
       return
     }
-    if (ownPiece(piece?.pieceType)) setSelected(selected === square ? null : square)
+    if (canSelect) setSelected(selected === square ? null : square)
     else setSelected(null)
   }
+  const handleSquareClick = ({ square }: SquareHandlerArgs) => selectSquare(square)
+  const keyboard = useBoardKeys(orientation, selectSquare)
+  const atCursor = chess.get(keyboard.cursor)
+  const boardElement = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = boardElement.current
+    if (!element) return
+    // The library exposes drag handles as buttons. Use the board as the single tab stop.
+    const labelPieces = () => {
+      for (const handle of element.querySelectorAll<HTMLElement>('[aria-roledescription="draggable"]')) {
+        const square = handle.closest<HTMLElement>('[data-square]')?.dataset.square as Square | undefined
+        const piece = square && chess.get(square)
+        if (handle.tabIndex !== -1) handle.tabIndex = -1
+        if (piece) handle.setAttribute('aria-label', `${pieceLabel(piece)} ${square}`)
+      }
+    }
+    labelPieces()
+    const releases = new MutationObserver(labelPieces)
+    releases.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['tabindex'] })
+    return () => releases.disconnect()
+  }, [chess])
 
   const handleDrop = ({ sourceSquare, targetSquare }: PieceDropHandlerArgs): boolean => {
     if (!interactive || !targetSquare || sourceSquare === targetSquare) return false
@@ -155,13 +185,20 @@ export function ChessBoard({
       }
     }
     if (highlights) for (const [sq, st] of Object.entries(highlights)) add(sq, st)
+    if (keyboard.focused) add(keyboard.cursor, keyboardSquareStyle)
     return styles
-  }, [lastMove, chess, turn, selected, targets, highlights])
+  }, [lastMove, chess, turn, selected, targets, highlights, keyboard.cursor, keyboard.focused])
 
   const promoColor = pendingPromotion ? (chess.get(pendingPromotion.from as Square)?.color ?? 'w') : 'w'
 
   const board = (
-    <div className={`relative select-none ${showMaterial ? 'aspect-square w-full' : 'board-frame'}`}>
+    <div
+      ref={boardElement}
+      className={`relative select-none ${showMaterial ? 'aspect-square w-full' : 'board-frame'}`}
+      {...(interactive && onMove ? keyboard.tabProps : {})}
+      role="group"
+      aria-label={interactive && onMove ? 'Шахматная доска. Стрелки выбирают клетку, Enter выбирает фигуру и затем её цель.' : 'Шахматная доска'}
+    >
       <Chessboard
         options={{
           id,
@@ -180,8 +217,8 @@ export function ChessBoard({
           showAnimations: settings.animations,
           darkSquareStyle: { backgroundColor: theme.dark },
           lightSquareStyle: { backgroundColor: theme.light },
-          darkSquareNotationStyle: { color: theme.light, fontWeight: 600 },
-          lightSquareNotationStyle: { color: theme.dark, fontWeight: 600 },
+          darkSquareNotationStyle: { color: notationInk(theme.dark), fontWeight: 700 },
+          lightSquareNotationStyle: { color: notationInk(theme.light), fontWeight: 700 },
           boardStyle: {
             borderRadius: 3,
             overflow: 'hidden',
@@ -190,9 +227,20 @@ export function ChessBoard({
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px rgba(255,255,255,0.6)' },
         }}
       />
+      {keyboard.focused && (
+        <span className="sr-only" role="status">
+          {atCursor ? pieceLabel(atCursor) : 'пустая клетка'} {keyboard.cursor}.
+          {selected && ` Выбрана фигура на ${selected}. Возможные поля: ${targets.join(', ')}.`}
+        </span>
+      )}
       {pendingPromotion && (
         <div className="absolute inset-0 z-20 flex items-center justify-center rounded-md bg-black/60 animate-fade-in">
-          <div className="rounded-xl bg-surface-2 p-3 shadow-2xl">
+          <div className="rounded-xl bg-surface-2 p-3 shadow-2xl" role="dialog" aria-label="Превращение пешки" onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setPendingPromotion(null)
+              boardElement.current?.focus()
+            }
+          }}>
             <p className="mb-2 text-center text-sm text-muted">Превращение пешки</p>
             <div className="flex gap-2">
               {(['q', 'r', 'b', 'n'] as const).map((p) => {
@@ -202,6 +250,7 @@ export function ChessBoard({
                   <button
                     key={p}
                     type="button"
+                    autoFocus={p === 'q'}
                     aria-label={`Превратить пешку в ${{ q: 'ферзя', r: 'ладью', b: 'слона', n: 'коня' }[p]}`}
                     className="size-16 rounded-lg bg-surface-3 p-1 transition hover:bg-accent/30"
                     onClick={() => {
@@ -209,6 +258,7 @@ export function ChessBoard({
                       setPendingPromotion(null)
                       setSelected(null)
                       onMove?.(move)
+                      boardElement.current?.focus()
                     }}
                   >
                     {render?.()}
@@ -219,7 +269,7 @@ export function ChessBoard({
             <button
               type="button"
               className="mt-2 w-full text-sm text-muted hover:text-fg"
-              onClick={() => setPendingPromotion(null)}
+              onClick={() => { setPendingPromotion(null); boardElement.current?.focus() }}
             >
               Отмена
             </button>

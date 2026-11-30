@@ -1,6 +1,6 @@
-import { Chess } from 'chess.js'
+import { Chess, type Move } from 'chess.js'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
 import { CHAPTERS, LESSONS, type Skill } from '../data/academy'
@@ -16,8 +16,10 @@ import { botGameStore, logActivity } from '../store'
 export function ReviewPage() {
   const game = useStore(botGameStore)
   const data = useStore(learningStore)
-  const [pgn, setPgn] = useState('')
-  const [color, setColor] = useState<'w' | 'b'>('w')
+  const [params] = useSearchParams()
+  const fromBot = params.get('source') === 'bot' && !!game?.moves.length
+  const [pgn, setPgn] = useState(() => fromBot && game ? replay(game.moves).pgn() : '')
+  const [color, setColor] = useState<'w' | 'b'>(() => fromBot && game ? game.color : 'w')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [error, setError] = useState('')
@@ -37,8 +39,9 @@ export function ReviewPage() {
     setMoments(null)
     let moves
     try {
-      moves = parseGame(pgn)
-        .map((move, index) => ({ move, index }))
+      const history = parseGame(pgn)
+      moves = history
+        .map((move, index) => ({ move, index, actualReply: history[index + 1] }))
         .filter(({ move }) => move.color === color)
         .slice(0, 30)
     } catch (e) {
@@ -55,7 +58,7 @@ export function ReviewPage() {
     const found: ReviewMoment[] = []
     try {
       for (let i = 0; i < moves.length; i++) {
-        const { move, index } = moves[i]
+        const { move, index, actualReply } = moves[i]
         const best = await askBot({ kind: 'best', startFen: move.before, moves: [], timeMs: 180 })
         if (generation.current !== current) return
         const after = new Chess(move.after)
@@ -72,6 +75,7 @@ export function ReviewPage() {
             recommendation: best.move,
             recommendationSan,
             reply: reply.move,
+            actualReply,
             loss,
             ...describeMoment(move, recommendationSan, reply.move),
           })
@@ -91,7 +95,7 @@ export function ReviewPage() {
       <div className="studio-heading editorial-review-cover">
         <div>
           <h1>Разбор партии</h1>
-          <p>Загрузите запись партии и разберите до трёх моментов. Все вычисления происходят в вашем браузере.</p>
+          <p>{fromBot ? 'Запись партии с ботом уже загружена. Найдите моменты, которые стоит переиграть.' : 'Загрузите запись партии и разберите до трёх моментов. Все вычисления происходят в вашем браузере.'}</p>
         </div>
         <img src={import.meta.env.BASE_URL + 'editorial/board-light.webp'} width="1536" height="1024" alt="" />
       </div>
@@ -282,77 +286,133 @@ export function ReviewPage() {
 function MomentCard({ moment }: { moment: ReviewMoment }) {
   const personal = useStore(personalStore)
   const savedPosition = personal.some((item) => item.id === personalPositionId(moment))
-  const [fen, setFen] = useState(moment.move.before)
-  const [reveal, setReveal] = useState(false)
-  const [trial, setTrial] = useState('')
-  const [moved, setMoved] = useState(false)
-  const onMove = (input: BoardMove) => {
+  const [branch, setBranch] = useState<'trial' | 'played' | 'suggested'>('trial')
+  const [trial, setTrial] = useState<Move[]>([])
+  const [suggested, setSuggested] = useState<Move[]>([])
+  const [ply, setPly] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const request = useRef(0)
+  useEffect(() => () => { request.current++ }, [])
+
+  const recorded = moment.actualReply ? [moment.move, moment.actualReply] : [moment.move]
+  const moves = branch === 'trial' ? trial : branch === 'played' ? recorded : suggested
+  const activePly = branch === 'trial' ? trial.length : ply
+  const last = moves[activePly - 1]
+  const fen = last?.after ?? moment.move.before
+  const board = new Chess(fen)
+  const trialOver = trial.length >= 5 || board.isGameOver()
+  const ownTurn = board.turn() === moment.move.color
+
+  const getReply = async (after: string) => {
+    const generation = ++request.current
+    setBusy(true)
+    setError('')
     try {
-      const board = new Chess(moment.move.before)
-      const move = board.move(input)
-      setFen(board.fen())
-      setMoved(true)
-      setTrial(
-        `Ваш вариант: ${ruSan(move.san)}. ${move.san === moment.recommendationSan ? 'Он совпадает с рекомендацией короткого расчёта.' : 'Посмотрите ответ соперника и сравните с рекомендацией.'}`,
-      )
-      return true
+      const reply = await askBot({ kind: 'best', startFen: after, moves: [], timeMs: 450 })
+      if (request.current !== generation) return
+      if (!reply.move) throw new Error('Нет ответа')
+      const move = playSan(after, reply.move).move
+      setTrial((line) => [...line, move])
+    } catch {
+      if (request.current === generation) setError('Ответ не рассчитан. Попробуйте ещё раз.')
+    } finally {
+      if (request.current === generation) setBusy(false)
+    }
+  }
+  const onMove = (input: BoardMove) => {
+    if (branch !== 'trial' || !ownTurn || busy || trialOver) return false
+    let move: Move
+    try {
+      move = new Chess(fen).move(input)
     } catch {
       return false
     }
+    setTrial((line) => [...line, move])
+    if (trial.length < 4 && !new Chess(move.after).isGameOver()) void getReply(move.after)
+    return true
   }
-  const recommended = playSan(moment.move.before, moment.recommendation).move
+  const showSuggested = async () => {
+    const recommended = playSan(moment.move.before, moment.recommendation).move
+    setBranch('suggested')
+    setPly(1)
+    if (suggested.length > 1) return
+    setSuggested([recommended])
+    if (new Chess(recommended.after).isGameOver()) return
+    const generation = ++request.current
+    setBusy(true)
+    setError('')
+    try {
+      const reply = await askBot({ kind: 'best', startFen: recommended.after, moves: [], timeMs: 450 })
+      if (request.current !== generation) return
+      if (!reply.move) throw new Error('Нет ответа')
+      setSuggested([recommended, playSan(recommended.after, reply.move).move])
+    } catch {
+      if (request.current === generation) setError('Не удалось рассчитать ответ к рекомендуемому ходу.')
+    } finally {
+      if (request.current === generation) setBusy(false)
+    }
+  }
   return (
     <article className="review-moment">
       <div>
         <div className="board-status">
-          <span>
-            Перед ходом {Math.floor(moment.index / 2) + 1}
-            {moment.move.color === 'w' ? '.' : '…'} {ruSan(moment.move.san)}
-          </span>
+          <span>Перед ходом {Math.floor(moment.index / 2) + 1}{moment.move.color === 'w' ? '.' : '…'} {ruSan(moment.move.san)}</span>
         </div>
         <ChessBoard
           id={`review-${moment.index}`}
           fen={fen}
           orientation={moment.move.color === 'w' ? 'white' : 'black'}
-          interactive={!moved}
+          interactive={branch === 'trial' && ownTurn && !busy && !trialOver}
           onMove={onMove}
+          lastMove={last}
           showNotation
-          arrows={
-            reveal && !moved ? [{ startSquare: recommended.from, endSquare: recommended.to, color: '#96d9bc' }] : []
-          }
         />
+        {branch !== 'trial' && moves.length > 0 && (
+          <div className="exercise-tools">
+            <button className="text-button" disabled={ply === 0} onClick={() => setPly((i) => i - 1)}>Назад</button>
+            <button className="text-button" disabled={ply >= moves.length} onClick={() => setPly((i) => i + 1)}>Следующий ход</button>
+          </div>
+        )}
       </div>
       <div>
         <span className="eyebrow">{moment.loss >= 140 ? 'Стоит уделить внимание' : 'Сравнение вариантов'}</span>
         <h3>{moment.title}</h3>
-        <p>Сначала попробуйте улучшить ход самостоятельно на доске.</p>
-        {trial && <p className="hint-box">{trial}</p>}
-        {reveal && (
+        <p>Сыграйте другой ход. Движок покажет возможный ответ, после которого можно продолжить.</p>
+        <div className="exercise-tools" role="group" aria-label="Вариант для сравнения">
+          <button className="studio-button secondary" aria-pressed={branch === 'trial'} onClick={() => setBranch('trial')}>Мой вариант</button>
+          <button className="studio-button secondary" aria-pressed={branch === 'played'} onClick={() => { setBranch('played'); setPly(1) }}>Ход в партии</button>
+          <button className="studio-button secondary" aria-pressed={branch === 'suggested'} disabled={busy} onClick={() => void showSuggested()}>Рекомендация</button>
+        </div>
+        {!!moves.length && <p className="solution-line">{
+          moves.map((move, index) => index < activePly ? ruSan(move.san) : '…').join(' · ')
+        }</p>}
+        {busy && <p className="field-note" role="status">Считаем возможный ответ соперника…</p>}
+        {error && <p className="field-note" role="alert">{error}</p>}
+        {branch === 'trial' && !busy && !trialOver && !ownTurn && (
+          <button className="text-button" onClick={() => void getReply(fen)}>Получить ответ</button>
+        )}
+        {branch === 'trial' && trial.length > 1 && !busy && !trialOver && ownTurn && <p className="hint-box">Ответ — {ruSan(trial.at(-1)!.san)}. Теперь ваш ход.</p>}
+        {branch === 'trial' && trialOver && <p className="hint-box">{board.isCheckmate() ? 'Пробный вариант закончился матом.' : board.isGameOver() ? 'Пробная партия завершена.' : 'Учебный отрезок завершён. Сравните его с записью партии.'}</p>}
+        {branch !== 'trial' && (
           <div className="feedback feedback-think">
             <AcademyIcon name="compass" />
             <div>
               <strong>Рекомендация: {ruSan(moment.recommendationSan)}</strong>
               <p>{moment.explanation}</p>
-              <p className="feedback-note">
-                Короткий расчёт может не учитывать глубокую компенсацию. Проверьте идею и ответ соперника.
-              </p>
+              <p className="feedback-note">{branch === 'played' ? 'На доске показаны ходы из записи партии.' : 'Движок показывает одно из возможных продолжений.'}</p>
             </div>
           </div>
         )}
         <div className="exercise-tools">
-          <button className="studio-button secondary" onClick={() => setReveal(true)}>
-            Сравнить с рекомендацией
-          </button>
-          <button
-            className="text-button"
-            onClick={() => {
-              setFen(moment.move.before)
-              setMoved(false)
-              setTrial('')
-            }}
-          >
-            Вернуть позицию
-          </button>
+          <button className="text-button" onClick={() => {
+            request.current++
+            setBusy(false)
+            setError('')
+            setTrial([])
+            setBranch('trial')
+            setPly(0)
+          }}>Вернуть позицию</button>
           {savedPosition ? (
             <Link className="studio-button secondary" to={`/practice/mine?position=${encodeURIComponent(personalPositionId(moment))}`}>Открыть сохранённую задачу</Link>
           ) : <button className="studio-button secondary" onClick={() => saveMoment(moment)}>Сохранить как задачу</button>}

@@ -14,6 +14,7 @@ export function PuzzleRunner({ drill, onDone }: { drill: MoveDrill; onDone: (ans
   const [phase, setPhase] = useState<'solving' | 'reply' | 'solved' | 'revealed'>('solving')
   const [feedback, setFeedback] = useState('')
   const [moveText, setMoveText] = useState('')
+  const [played, setPlayed] = useState<string[]>([])
   const finished = useRef(false)
   const side = new Chess(drill.fen).turn()
   const done = phase === 'solved' || phase === 'revealed'
@@ -33,6 +34,7 @@ export function PuzzleRunner({ drill, onDone }: { drill: MoveDrill; onDone: (ans
     const timer = window.setTimeout(() => {
       const result = playSan(fen, drill.line[ply])
       setFen(result.board.fen())
+      setPlayed((moves) => [...moves, result.move.san])
       setPly(ply + 1)
       if (ply + 1 >= drill.line.length) finishRef.current()
       else {
@@ -58,6 +60,7 @@ export function PuzzleRunner({ drill, onDone }: { drill: MoveDrill; onDone: (ans
     setFeedback('')
     setMoveText('')
     setFen(result.board.fen())
+    setPlayed((moves) => [...moves, result.move!.san])
     setPly(ply + 1)
     if (ply + 1 >= drill.line.length) finish()
     else setPhase('reply')
@@ -148,7 +151,10 @@ export function PuzzleRunner({ drill, onDone }: { drill: MoveDrill; onDone: (ans
                       : 'Задача разобрана'}
                 </strong>
                 <p>{drill.explanation}</p>
-                <p className="solution-line">{drill.line.map(ruSan).join(' · ')}</p>
+                <p className="solution-line">{(phase === 'revealed' ? drill.line : played).map(ruSan).join(' · ')}</p>
+                {phase === 'solved' && played.join(' ') !== drill.line.join(' ') && (
+                  <p className="feedback-note">Также подходит пример из урока — {drill.line.map(ruSan).join(' · ')}.</p>
+                )}
                 <p className="feedback-note">
                   {phase === 'revealed'
                     ? 'Решение не засчитано. Вернитесь позже и попробуйте без помощи.'

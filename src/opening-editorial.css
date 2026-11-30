@@ -59,6 +59,41 @@
   background: var(--study-selection);
 }
 
+.opening-extra {
+  position: relative;
+  align-self: center;
+  margin-inline-start: auto;
+  color: var(--study-accent);
+  font-weight: 650;
+}
+.opening-extra > summary {
+  padding: 9px 12px;
+}
+.opening-extra > div {
+  position: absolute;
+  z-index: 4;
+  inset: 100% 0 auto auto;
+  width: max-content;
+  min-width: 140px;
+  display: grid;
+  padding: 5px;
+  background: var(--study-card);
+  border: 1px solid var(--study-line);
+  box-shadow: 0 5px 18px #211c1520;
+}
+.opening-extra > div button {
+  justify-content: start;
+}
+.opening-turn-guide {
+  font-size: 0.94rem;
+  color: var(--study-accent);
+  font-weight: 670;
+  padding-block: 0 3px;
+}
+.opening-board-actions .work-muted {
+  flex: 1 1 100%;
+}
+
 .opening-studio-editorial .opening-reading-layout {
   grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
   gap: clamp(16px, 2.4vw, 36px);
@@ -191,6 +226,40 @@
 
 .opening-reading-layout .branch-main:hover {
   background: var(--study-selection);
+}
+
+@media (max-width: 720px) {
+  .opening-studio-editorial .opening-editorial-tabs.work-tabs {
+    display: flex;
+    gap: 0;
+  }
+  .opening-studio-editorial .opening-editorial-tabs.work-tabs button {
+    flex: 1 1 auto;
+    padding-inline: 5px;
+    font-size: 0.82rem;
+  }
+  .opening-editorial-tabs .opening-extra > summary {
+    padding-inline: 6px;
+  }
+  .opening-studio-editorial .opening-reading-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .opening-reading-layout .opening-board-column,
+  .opening-reading-layout .opening-side {
+    display: contents;
+  }
+  .opening-reading-layout .opening-board-position {
+    grid-row: 1;
+  }
+  .opening-reading-layout .move-panel {
+    grid-row: 2;
+  }
+  .opening-reading-layout .work-timeline {
+    grid-row: 3;
+  }
+  .opening-reading-layout .opening-board-actions {
+    grid-row: 4;
+  }
 }
 
 .opening-sources {
@@ -419,4 +488,38 @@
   .opening-editorial-tabs.work-tabs button {
     font-size: 12px;
   }
+}
+.variation-tree {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.variation-plys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.variation-plys button[aria-current='step'] {
+  border-color: currentColor;
+  font-weight: 700;
+}
+
+.variation-plys button small {
+  font-size: 0.72em;
+  font-weight: 400;
+}
+
+.variation-ideas {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.variation-ideas dt {
+  font-weight: 650;
+}
+
+.variation-ideas dd {
+  margin: 0;
 }

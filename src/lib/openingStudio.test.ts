@@ -18,6 +18,7 @@ import {
 import { compileCourse, positionKey, sideToColor } from './courses'
 import { schedulePersonal, type PersonalPosition } from './personalPractice'
 import { coveragePositions, coverageReplies } from './repertoireCoverage'
+import { courseAgainst, guideNote, guideReplies, openingPrompt } from './openingGuide'
 
 function load<T>(name: string): T {
   return JSON.parse(readFileSync(new URL(`../../public/opening-library/${name}.json`, import.meta.url), 'utf8'))
@@ -36,6 +37,9 @@ describe('opening practice extensions', () => {
         expect(board.turn(), puzzle.id).toBe(sideToColor(course.side))
         const drill = openingPuzzleDrill(puzzle)
         expect(drill.line.length, puzzle.id).toBeGreaterThan(0)
+        const ply = (Number(puzzle.fen.split(' ')[5]) - 1) * 2 + (board.turn() === 'b' ? 1 : 0)
+        expect(puzzle.opening?.length, puzzle.id).toBe(Math.min(18, ply))
+        expect(() => boardFrom(puzzle.opening!), puzzle.id).not.toThrow()
         for (const san of drill.line) expect(() => board.move(san), `${puzzle.id} ${san}`).not.toThrow()
       }
     }
@@ -64,8 +68,24 @@ describe('opening practice extensions', () => {
     expect(positions.every((position) => boardFrom(position.moves).turn() === 'b')).toBe(true)
     expect(coverageReplies(course, positions[0], data, saved)).toEqual([
       { uci: 'g8f6', san: 'Nf6', count: 50, share: 0.5, covered: true },
-      { uci: 'c7c5', san: 'c5', count: 35, share: 0.35, covered: false },
+      { uci: 'c7c5', san: 'c5', count: 35, share: 0.35, covered: false, important: true },
     ])
+  })
+
+  it('keeps dangerous early replies available without the game database', () => {
+    const course = compileCourse(BUILT_IN_COURSES.find(({ id }) => id === 'london')!)
+    const [position] = coveragePositions(course, [], {}, {})
+    expect(position.moves).toEqual(['d2d4'])
+    expect(guideReplies(course, boardFrom(position.moves))).toContain('e7e5')
+    expect(coverageReplies(course, position, null, {})).toContainEqual(expect.objectContaining({ uci: 'e7e5', important: true, count: 0 }))
+    expect(guideNote(course, boardFrom(['d2d4', 'e7e5']))?.reply).toBe('d4e5')
+  })
+
+  it('asks the learner to choose the first white move in a defence', () => {
+    const course = compileCourse(BUILT_IN_COURSES.find(({ id }) => id === 'kings-indian')!)
+    expect(courseAgainst(course)).toContain('d4')
+    expect(openingPrompt(course, new Chess())).toContain('Первый ход за белыми')
+    expect(guideNote(course, boardFrom(['d2d4']))?.reply).toBe('g8f6')
   })
 })
 

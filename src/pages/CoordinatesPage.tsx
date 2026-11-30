@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chessboard, type SquareHandlerArgs } from 'react-chessboard'
 import { CheckIcon, ClockIcon, PlayIcon, RotateIcon, TargetIcon, XIcon } from '../components/icons'
 import { Badge, Button, Card, PageHeader, Segmented, StatTile, Toggle } from '../components/ui'
+import { keyboardSquareStyle, notationInk, useBoardKeys } from '../lib/boardKeys'
 import { useStore } from '../lib/storage'
 import {
   BOARD_THEMES,
@@ -209,6 +210,11 @@ export function CoordinatesPage() {
     [data.squares],
   )
 
+  const keyboard = useBoardKeys(orientation, (square) => { if (phase === 'running') answer(square) })
+  const keyboardBoard = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (phase === 'running') keyboardBoard.current?.focus({ preventScroll: true })
+  }, [phase])
   const squareStyles = useMemo(() => {
     const styles: Record<string, CSSProperties> = phase !== 'running' && showHeatmap ? { ...heat } : {}
     if (flash) {
@@ -218,8 +224,9 @@ export function CoordinatesPage() {
         styles[flash.correct] = { ...styles[flash.correct], boxShadow: 'inset 0 0 0 5px rgba(129, 182, 76, 0.95)' }
       }
     }
+    if (keyboard.focused && phase === 'running') styles[keyboard.cursor] = { ...styles[keyboard.cursor], ...keyboardSquareStyle }
     return styles
-  }, [flash, heat, showHeatmap, phase])
+  }, [flash, heat, showHeatmap, phase, keyboard.focused, keyboard.cursor])
 
   const bestKey = coordBestKey(prefs.mode, modeParam(prefs))
   const best = data.best[bestKey]
@@ -232,7 +239,13 @@ export function CoordinatesPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          <div className="board-frame relative">
+          <div
+            className="board-frame relative"
+            ref={keyboardBoard}
+            {...(running ? keyboard.tabProps : {})}
+            role="group"
+            aria-label="Доска координат. Стрелки перемещают указатель, Enter подтверждает клетку."
+          >
             <Chessboard
               options={{
                 id: 'coords',
@@ -245,8 +258,8 @@ export function CoordinatesPage() {
                 squareStyles,
                 darkSquareStyle: { backgroundColor: theme.dark, cursor: running ? 'pointer' : 'default' },
                 lightSquareStyle: { backgroundColor: theme.light, cursor: running ? 'pointer' : 'default' },
-                darkSquareNotationStyle: { color: theme.light, fontWeight: 600 },
-                lightSquareNotationStyle: { color: theme.dark, fontWeight: 600 },
+                darkSquareNotationStyle: { color: notationInk(theme.dark), fontWeight: 700 },
+                lightSquareNotationStyle: { color: notationInk(theme.light), fontWeight: 700 },
                 boardStyle: { borderRadius: 6, overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.45)' },
               }}
             />
@@ -260,6 +273,7 @@ export function CoordinatesPage() {
                 </span>
               </div>
             )}
+            {running && keyboard.focused && <span className="sr-only" role="status">Найдите {target}. Указатель на {keyboard.cursor}.</span>}
             {!running && (
               <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
                 {phase === 'idle' && !showHeatmap && (

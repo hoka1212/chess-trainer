@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { createHashRouter, RouterProvider } from 'react-router'
 import { Layout } from './components/Layout'
-import { DashboardPage } from './pages/DashboardPage'
-import { AcademyPage, LessonPage } from './pages/AcademyPage'
-import { ToolsPage } from './pages/ToolsPage'
-import { PracticePage } from './pages/PracticePage'
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const AcademyPage = lazy(() => import('./pages/AcademyPage').then((m) => ({ default: m.AcademyPage })))
+const LessonPage = lazy(() => import('./pages/AcademyPage').then((m) => ({ default: m.LessonPage })))
+const ToolsPage = lazy(() => import('./pages/ToolsPage').then((m) => ({ default: m.ToolsPage })))
+const PracticePage = lazy(() => import('./pages/PracticePage').then((m) => ({ default: m.PracticePage })))
 const CoordinatesPage = lazy(() => import('./pages/CoordinatesPage').then((m) => ({ default: m.CoordinatesPage })))
 const CoursePage = lazy(() => import('./pages/CoursePage').then((m) => ({ default: m.CoursePage })))
 const OpeningStudioPage = lazy(() => import('./pages/OpeningStudioPage').then((m) => ({ default: m.OpeningStudioPage })))

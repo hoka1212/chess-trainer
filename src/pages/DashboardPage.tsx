@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useCourses } from '../data'
 import { LESSONS } from '../data/academy'
-import { dueDrills, learningStore, lessonState, nextLesson } from '../lib/learning'
-import { openingStudioStore } from '../lib/openingStudio'
+import { dueDrills, dueOpeningTactics, learningStore, lessonState, nextLesson } from '../lib/learning'
+import { dueOpeningReviews, openingStudioStore } from '../lib/openingStudio'
 import { personalStore } from '../lib/personalPractice'
 import { useStore } from '../lib/storage'
 
@@ -23,7 +23,7 @@ export function DashboardPage() {
   const courses = useCourses()
   const next = nextLesson(data)
   const completed = LESSONS.filter((lesson) => lessonState(lesson.id, data).complete).length
-  const due = dueDrills(data).length
+  const due = dueDrills(data).length + dueOpeningReviews(saved).length + dueOpeningTactics(data).length
   const [now] = useState(Date.now)
   const personalDue = personal.filter((item) => item.due <= now).length
   const last = saved.last
@@ -39,13 +39,18 @@ export function DashboardPage() {
             Понимайте, зачем нужен каждый ход. Изучайте дебюты, решайте позиции на доске и разбирайте свои партии.
           </p>
           <div className="work-toolbar">
-            <Link className="work-button" to={`/learn/${next.id}`}>
-              {completed ? 'Продолжить обучение' : 'Начать обучение'} <ArrowRight size={18} />
+            <Link className="work-button" to={next ? `/learn/${next.id}` : '/practice'}>
+              {!next ? 'Практика по всем темам' : data.diagnostic?.focus ? `К уроку «${next.title}»` : completed ? 'Продолжить обучение' : 'Начать обучение'} <ArrowRight size={18} />
             </Link>
             <Link className="work-link editorial-cover-link" to="/openings">
               Смотреть дебюты
             </Link>
           </div>
+          {recent && last && last.moves.length > 0 && (
+            <Link className="editorial-cover-resume work-link" to={`/openings/${recent.id}?position=${encodeURIComponent(last.moves.join(','))}`}>
+              <GitBranch size={17} aria-hidden="true" /> Продолжить дебют · {recent.name}
+            </Link>
+          )}
         </div>
         <img
           className="editorial-cover-photo"
@@ -99,17 +104,6 @@ export function DashboardPage() {
             Вся библиотека <ArrowRight size={16} />
           </Link>
         </header>
-        {recent && last && (
-          <Link
-            className="editorial-resume"
-            to={`/openings/${recent.id}?position=${encodeURIComponent(last.moves.join(','))}`}
-          >
-            <GitBranch size={18} aria-hidden="true" />
-            <span>Продолжить с последней позиции</span>
-            <strong>{recent.name}</strong>
-            <ArrowRight size={17} aria-hidden="true" />
-          </Link>
-        )}
         <div className="editorial-opening-list">
           {FEATURED.map(({ id, idea }) => {
             const course = courses.find((item) => item.id === id)

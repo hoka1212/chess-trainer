@@ -164,20 +164,8 @@
   grid-column: 2;
   grid-row: 2;
 }
-.editorial-resume {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  color: var(--green);
-  border-block-start: 1px solid var(--rule);
-  gap: 5px 12px;
-  padding: 12px 10px;
-}
-.editorial-resume:hover {
-  background: var(--study-selection);
-}
-.editorial-resume > svg:last-child {
-  margin-inline-start: auto;
+.editorial-cover-resume {
+  margin-top: 14px;
 }
 
 .editorial-plate {

@@ -8,6 +8,8 @@ export interface Store<T> {
   set(next: T | ((prev: T) => T)): void
   subscribe(listener: () => void): () => void
   reset(): void
+  normalizeBackup(raw: unknown): T
+  acceptBackup(value: T): void
 }
 
 function safeRead(key: string): string | null {
@@ -72,6 +74,11 @@ export function createStore<T>(name: string, initial: T, normalize: (raw: unknow
     reset() {
       state = initial
       safeWrite(key, null)
+      emit()
+    },
+    normalizeBackup: normalize,
+    acceptBackup(value) {
+      state = value
       emit()
     },
   }

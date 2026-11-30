@@ -2,8 +2,12 @@ import { useRef, useState } from 'react'
 import { DownloadIcon, TrashIcon, UploadIcon } from '../components/icons'
 import { Button, Card, ConfirmButton, PageHeader, Segmented, Toggle } from '../components/ui'
 import { useStore } from '../lib/storage'
-import { learningStore } from '../lib/learning'
+import { EMPTY_LEARNING, learningStore } from '../lib/learning'
 import { endingStore } from '../lib/endgames'
+import { applyBackup, prepareBackup } from '../lib/backup'
+import { openingStudioStore } from '../lib/openingStudio'
+import { openingTacticsStore } from '../lib/openingTactics'
+import { personalStore, strategyStore } from '../lib/personalPractice'
 import {
   activityStore,
   ALL_STORES,
@@ -23,6 +27,10 @@ export function SettingsPage() {
   const set = (patch: Partial<Settings>) => settingsStore.set((s) => ({ ...s, ...patch }))
   const fileRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [staged, setStaged] = useState<{ name: string; entries: ReturnType<typeof prepareBackup> }>()
+  const [clearHistory, setClearHistory] = useState(false)
+  const [clearNotes, setClearNotes] = useState(false)
+  const [clearRepertoire, setClearRepertoire] = useState(false)
 
   const exportBackup = () => {
     const data = Object.fromEntries(ALL_STORES.map((s) => [s.key, s.get()]))
@@ -41,33 +49,62 @@ export function SettingsPage() {
   }
 
   const importBackup = async (file: File) => {
+    setStaged(undefined)
+    setMessage(null)
     try {
-      const parsed = JSON.parse(await file.text())
-      if (parsed?.app !== 'chess-trainer' || typeof parsed.data !== 'object') throw new Error('format')
-      for (const store of ALL_STORES) {
-        if (store.key in parsed.data) (store.set as (v: unknown) => void)(parsed.data[store.key])
-      }
+      if (file.size > 8_000_000) throw new Error('Резервная копия слишком большая.')
+      setStaged({ name: file.name, entries: prepareBackup(JSON.parse(await file.text())) })
+    } catch (error) {
+      setMessage(error instanceof SyntaxError ? 'Файл не похож на резервную копию Chessboard.' : error instanceof Error ? error.message : 'Не удалось проверить резервную копию.')
+    }
+  }
+
+  const restoreBackup = () => {
+    if (!staged) return
+    try {
+      applyBackup(staged.entries, window.localStorage)
       setMessage('Данные восстановлены из резервной копии.')
-    } catch {
-      setMessage('Не удалось прочитать файл: это не резервная копия тренажёра.')
+      setStaged(undefined)
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Не удалось восстановить данные.')
     }
   }
 
   const resetProgress = () => {
-    learningStore.reset()
+    learningStore.set((state) => ({ ...EMPTY_LEARNING, journal: clearNotes ? [] : state.journal }))
     endingStore.reset()
     progressStore.reset()
-    coordStore.set((d) => ({ ...d, sessions: [], best: {}, squares: {} }))
-    activityStore.reset()
-    botStatsStore.reset()
-    botGameStore.reset()
-    setMessage('Прогресс сброшен.')
+    openingTacticsStore.reset()
+    strategyStore.reset()
+    openingStudioStore.set((state) => ({
+      ...state, reviews: {}, recent: {}, last: null,
+      ...(clearRepertoire ? { courses: [], positions: {}, moves: {} } : {}),
+    }))
+    if (clearRepertoire) repertoireStore.reset()
+    if (clearNotes) personalStore.reset()
+    if (clearHistory) {
+      coordStore.set((d) => ({ ...d, sessions: [], best: {}, squares: {} }))
+      activityStore.reset()
+      botStatsStore.reset()
+      botGameStore.reset()
+    }
+    setMessage('Учебный прогресс сброшен. Выбранные дополнительные данные очищены.')
   }
 
   const deleteRepertoire = () => {
     const ids = new Set(repertoireStore.get().map((c) => c.id))
+    const forRemainingCourses = <T,>(entries: Record<string, T>) =>
+      Object.fromEntries(Object.entries(entries).filter(([key]) => !ids.has(key.split('/')[0])))
     repertoireStore.reset()
-    progressStore.set((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !ids.has(k.split('/')[0]))))
+    progressStore.set(forRemainingCourses)
+    openingStudioStore.set((state) => ({
+      courses: state.courses.filter((id) => !ids.has(id)),
+      moves: forRemainingCourses(state.moves),
+      positions: forRemainingCourses(state.positions),
+      reviews: forRemainingCourses(state.reviews),
+      recent: forRemainingCourses(state.recent),
+      last: state.last && !ids.has(state.last.courseId) ? state.last : null,
+    }))
     setMessage('Собственные курсы удалены.')
   }
 
@@ -133,7 +170,7 @@ export function SettingsPage() {
       <Card className="mt-4">
         <h2 className="mb-1 font-semibold">Данные</h2>
         <p className="mb-3 text-sm text-muted">
-          Прогресс, рекорды и ваш репертуар хранятся в localStorage этого браузера. Сделайте резервную копию, чтобы
+          Прогресс, рекорды и репертуар хранятся в этом браузере. Сделайте резервную копию, чтобы
           перенести их на другое устройство.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -155,18 +192,34 @@ export function SettingsPage() {
             }}
           />
         </div>
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-          <ConfirmButton variant="danger" onConfirm={resetProgress} confirmLabel="Сбросить весь прогресс?">
-            <TrashIcon size={16} /> Сбросить прогресс
-          </ConfirmButton>
-          <ConfirmButton variant="danger" onConfirm={deleteRepertoire} confirmLabel="Удалить все мои курсы?">
-            <TrashIcon size={16} /> Удалить мои курсы
-          </ConfirmButton>
-        </div>
-        <p className="mt-2 text-xs text-faint">
-          Сброс прогресса не трогает ваши курсы. Опасные действия подтверждаются повторным нажатием.
-        </p>
-        {message && <p className="mt-3 text-sm text-accent">{message}</p>}
+        {staged && (
+          <div className="work-tip">
+            <strong>{staged.name}</strong>
+            <p>Проверено разделов: {staged.entries.length}. Восстановление заменит данные в этих разделах.</p>
+            <div className="work-toolbar">
+              <Button onClick={restoreBackup}>Восстановить данные</Button>
+              <Button variant="ghost" onClick={() => setStaged(undefined)}>Отмена</Button>
+            </div>
+          </div>
+        )}
+        <details className="mt-4 border-t border-line pt-4">
+          <summary className="font-semibold">Сброс и удаление данных</summary>
+          <p className="mt-2 text-sm text-muted">Сброс очищает результаты уроков, стратегии, дебютов, тактики и окончаний. При необходимости выберите дополнительные данные.</p>
+          <div className="mt-3 space-y-2">
+            <Toggle checked={clearHistory} onChange={setClearHistory} label="Партии с ботом, координаты и история активности" />
+            <Toggle checked={clearNotes} onChange={setClearNotes} label="Личные позиции и заметки из разбора" />
+            <Toggle checked={clearRepertoire} onChange={setClearRepertoire} label="Курсы, закладки и сохранённые ответы" />
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ConfirmButton variant="danger" onConfirm={resetProgress} confirmLabel="Подтвердить сброс?">
+              <TrashIcon size={16} /> Сбросить выбранные данные
+            </ConfirmButton>
+            <ConfirmButton variant="danger" onConfirm={deleteRepertoire} confirmLabel="Удалить все мои курсы?">
+              <TrashIcon size={16} /> Удалить только мои курсы
+            </ConfirmButton>
+          </div>
+        </details>
+        {message && <p className="mt-3 text-sm text-accent" role="status">{message}</p>}
       </Card>
     </div>
   )

@@ -7,7 +7,7 @@ import { openingStudioStore } from '../lib/openingStudio'
 import { useStore } from '../lib/storage'
 import '../opening-editorial.css'
 
-const STARTERS = ['italian', 'london', 'kings-indian']
+const STARTERS: Record<string, string> = { london: 'Первый дебют за белых', 'caro-kann': 'За чёрных против 1.e4', 'kings-indian': 'За чёрных против 1.d4' }
 const TABS = [
   { key: '', label: 'Все' },
   { key: 'white', label: 'За белых' },
@@ -23,10 +23,12 @@ export function OpeningsPage() {
   const [kind, setKind] = useState<CourseKind | ''>('')
   const [limit, setLimit] = useState(12)
   const tab = params.get('side') ?? ''
+  const against = params.get('against')
   const q = query.trim().toLowerCase().replaceAll('ё', 'е')
   const filtered = courses.filter(
     (course) =>
       (tab === 'saved' ? course.custom || saved.courses.includes(course.id) : !tab || course.side === (tab as Side)) &&
+      (!against || course.lines.some((line) => line.moves[0]?.san === against)) &&
       (!kind || course.kind === kind) &&
       (!q ||
         `${course.name} ${course.nameEn ?? ''} ${course.eco ?? ''} ${course.summary}`
@@ -35,7 +37,7 @@ export function OpeningsPage() {
           .includes(q)),
   )
   const starters =
-    !tab && !q && !kind ? STARTERS.map((id) => courses.find((course) => course.id === id)!).filter(Boolean) : []
+    !tab && !q && !kind && !against ? Object.keys(STARTERS).map((id) => courses.find((course) => course.id === id)!).filter(Boolean) : []
   const main = filtered.filter((course) => !starters.some((starter) => starter.id === course.id))
   return (
     <div className="work-page library-work opening-library-editorial">
@@ -114,7 +116,7 @@ export function OpeningsPage() {
       <section className="library-editorial-section" aria-labelledby="opening-list-title">
         <div className="library-section-title">
           <h2 id="opening-list-title">
-            {tab === 'saved' ? 'Сохранённые дебюты' : starters.length ? 'Библиотека' : 'Результаты'}
+            {against ? `Курсы после 1.${against}` : tab === 'saved' ? 'Сохранённые дебюты' : starters.length ? 'Библиотека' : 'Результаты'}
           </h2>
           <span>{main.length} в подборке</span>
         </div>
@@ -166,7 +168,7 @@ function CourseCard({ course, saved, featured = false }: { course: Course; saved
     >
       <div className="library-opening-heading">
         <span className="library-opening-meta">
-          {SIDE_LABEL[course.side]} · {course.custom ? 'Мой курс' : KIND_LABEL[course.kind]}
+          {featured ? STARTERS[course.id] : `${SIDE_LABEL[course.side]} · ${course.custom ? 'Мой курс' : KIND_LABEL[course.kind]}`}
           {course.eco && ` · ${course.eco}`}
           {saved && <Bookmark size={13} fill="currentColor" role="img" aria-label="В репертуаре" />}
         </span>

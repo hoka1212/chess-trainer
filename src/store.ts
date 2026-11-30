@@ -41,7 +41,17 @@ const DEFAULT_SETTINGS: Settings = {
   showComments: true,
 }
 
-export const settingsStore = createStore('settings', DEFAULT_SETTINGS, withDefaults(DEFAULT_SETTINGS))
+export const settingsStore = createStore('settings', DEFAULT_SETTINGS, (raw) => {
+  const saved = withDefaults(DEFAULT_SETTINGS)(raw)
+  return {
+    boardTheme: typeof saved.boardTheme === 'string' && Object.hasOwn(BOARD_THEMES, saved.boardTheme) ? saved.boardTheme : DEFAULT_SETTINGS.boardTheme,
+    showNotation: typeof saved.showNotation === 'boolean' ? saved.showNotation : DEFAULT_SETTINGS.showNotation,
+    animations: typeof saved.animations === 'boolean' ? saved.animations : DEFAULT_SETTINGS.animations,
+    sound: typeof saved.sound === 'boolean' ? saved.sound : DEFAULT_SETTINGS.sound,
+    opponentDelay: Number.isFinite(saved.opponentDelay) && saved.opponentDelay >= 0 && saved.opponentDelay <= 5000 ? saved.opponentDelay : DEFAULT_SETTINGS.opponentDelay,
+    showComments: typeof saved.showComments === 'boolean' ? saved.showComments : DEFAULT_SETTINGS.showComments,
+  }
+})
 
 // ---------- Тренажёр координат ----------
 
@@ -138,7 +148,15 @@ export interface BotPrefs {
 
 const DEFAULT_BOT_PREFS: BotPrefs = { level: 1, behaviour: 'mixed', courseId: null, freeColor: 'w' }
 
-export const botPrefsStore = createStore('bot-prefs', DEFAULT_BOT_PREFS, withDefaults(DEFAULT_BOT_PREFS))
+export const botPrefsStore = createStore('bot-prefs', DEFAULT_BOT_PREFS, (raw) => {
+  const saved = withDefaults(DEFAULT_BOT_PREFS)(raw)
+  return {
+    level: [1, 2, 3, 4].includes(saved.level) ? saved.level : DEFAULT_BOT_PREFS.level,
+    behaviour: ['book', 'mixed', 'surprise'].includes(saved.behaviour) ? saved.behaviour : DEFAULT_BOT_PREFS.behaviour,
+    courseId: typeof saved.courseId === 'string' ? saved.courseId : null,
+    freeColor: ['w', 'b', 'random'].includes(saved.freeColor) ? saved.freeColor : DEFAULT_BOT_PREFS.freeColor,
+  }
+})
 
 /**
  * Пометка хода в партии с ботом: по теории курса, ошибка в теории (у ученика),

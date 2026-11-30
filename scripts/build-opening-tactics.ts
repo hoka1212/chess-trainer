@@ -96,10 +96,8 @@ const onLine = (row: string) => {
     Math.min(35, Math.log2(Number(plays) + 1) * 3) +
     (themes.includes('opening') ? 52 : 0) -
     Math.abs(band - rating) * 0.23
+  const gameId = /^https:\/\/lichess\.org\/(?:game\/)?([A-Za-z0-9]{8})(?:[/?#]|$)/.exec(gameUrl)?.[1]
   for (const { id: courseId } of matches) {
-    const gameId = narrow.includes(courseId)
-      ? /^https:\/\/lichess\.org\/(?:game\/)?([A-Za-z0-9]{8})(?:[/?#]|$)/.exec(gameUrl)?.[1]
-      : undefined
     const bucket = captured[courseId].get(band) ?? []
     if (bucket.length >= 20 && score <= bucket.at(-1)!.score) continue
     bucket.push({ id, fen, moves, rating, themes, score, gameId })
@@ -128,37 +126,35 @@ const ids = [
     ),
   ),
 ]
-const verifiedGames = new Map<string, Set<string>>()
-if (ids.length) {
+const openings = new Map<string, { moves: string[]; positions: string[] }>()
+async function fetchOpenings(gameIds: string[]) {
   const curl = promisify(execFile)
-  const { stdout } = await curl(
-    process.platform === 'win32' ? 'curl.exe' : 'curl',
-    [
-      '-fsS',
-      '--max-time',
-      '35',
-      '-H',
-      'Accept: application/x-ndjson',
-      '-H',
-      'Content-Type: text/plain',
-      '--data-binary',
-      ids.join(','),
-      'https://lichess.org/api/games/export/_ids?moves=true',
-    ],
-    { maxBuffer: 4_000_000 },
-  )
-  for (const row of stdout.trim().split(/\r?\n/)) {
-    if (!row) continue
-    const game: { id: string; moves?: string } = JSON.parse(row)
-    const board = new Chess()
-    const positions = new Set<string>()
-    for (const move of game.moves?.split(' ').slice(0, 10) ?? []) {
-      board.move(move)
-      positions.add(positionKey(board.fen()))
+  for (let start = 0; start < gameIds.length; start += 100) {
+    const { stdout } = await curl(
+      process.platform === 'win32' ? 'curl.exe' : 'curl',
+      [
+        '-fsS', '--max-time', '35', '--retry', '3',
+        '-H', 'Accept: application/x-ndjson', '-H', 'Content-Type: text/plain',
+        '--data-binary', gameIds.slice(start, start + 100).join(','),
+        'https://lichess.org/api/games/export/_ids?moves=true',
+      ],
+      { maxBuffer: 4_000_000 },
+    )
+    for (const row of stdout.trim().split(/\r?\n/)) {
+      if (!row) continue
+      const game: { id: string; moves?: string } = JSON.parse(row)
+      const board = new Chess()
+      const positions: string[] = []
+      const moves = (game.moves?.trim().split(/\s+/).filter(Boolean) ?? []).slice(0, 18).map((san) => {
+        const move = board.move(san)
+        positions.push(positionKey(board.fen()))
+        return move.from + move.to + (move.promotion ?? '')
+      })
+      openings.set(game.id, { moves, positions })
     }
-    verifiedGames.set(game.id, positions)
   }
 }
+await fetchOpenings(ids)
 const reference = new Chess()
 for (const move of ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5']) reference.move(move)
 const knightAttack = positionKey(reference.fen())
@@ -180,6 +176,7 @@ function toPuzzle(candidate: Candidate): OpeningPuzzle | undefined {
 }
 
 const output: Record<string, OpeningPuzzle[]> = {}
+const selectedGames = new Map<string, string>()
 for (const { id } of BUILT_IN_COURSES) {
   const used = new Set<string>()
   output[id] = [...captured[id].entries()]
@@ -189,18 +186,29 @@ for (const { id } of BUILT_IN_COURSES) {
       for (const item of items) {
         if (
           narrow.includes(id) &&
-          (!item.gameId || !verifiedGames.get(item.gameId)?.has(id === 'traxler' ? traxlerAttack : knightAttack))
+          (!item.gameId || !openings.get(item.gameId)?.positions.slice(0, 10).includes(id === 'traxler' ? traxlerAttack : knightAttack))
         )
           continue
         const puzzle = toPuzzle(item)
         const position = puzzle?.fen.split(' ').slice(0, 4).join(' ')
         if (!puzzle || !position || used.has(position)) continue
         used.add(position)
+        if (item.gameId) selectedGames.set(puzzle.id, item.gameId)
         accepted.push(puzzle)
         if (accepted.length === 3) break
       }
       return accepted.sort((a, b) => a.rating - b.rating)
     })
   console.log(`${id}: ${output[id].length}`)
+}
+await fetchOpenings([...new Set(selectedGames.values())].filter((id) => !openings.has(id)))
+for (const pack of Object.values(output)) {
+  for (const puzzle of pack) {
+    const gameId = selectedGames.get(puzzle.id)
+    const game = gameId ? openings.get(gameId) : undefined
+    if (!game?.moves.length) continue
+    const [, side, , , , fullmove] = puzzle.fen.split(' ')
+    puzzle.opening = game.moves.slice(0, (Number(fullmove) - 1) * 2 + (side === 'b' ? 1 : 0))
+  }
 }
 await writeFile('public/opening-library/tactics.json', JSON.stringify(output) + '\n')
