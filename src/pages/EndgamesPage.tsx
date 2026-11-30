@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
-import { EditorialBackdrop } from '../components/EditorialPhoto'
+import { EditorialBand } from '../components/EditorialPhoto'
 import { askBot } from '../engine/client'
 import { ENDGAMES, applyEndingMove, beginEnding, endingStore, restoreEnding, type EndingGame } from '../lib/endgames'
 import { playSan } from '../lib/learning'
@@ -21,14 +21,13 @@ export function EndgamesPage() {
       <Link to="/learn" className="breadcrumb">
         Учебный маршрут / Окончания
       </Link>
-      <div className="studio-heading chess-photo-banner chess-photo-banner--light">
-        <EditorialBackdrop photo="fallen-king" position="55% 58%" />
-        <div>
+      <EditorialBand photo="fallen-king" titleId="endgames-title">
+        <div className="editorial-band-copy">
           <span className="eyebrow">Практика до последнего хода</span>
-          <h1>Доведите перевес до победы.</h1>
+          <h1 id="endgames-title">Доведите перевес до победы.</h1>
           <p>Здесь соперник отвечает сам. Начните с готовой позиции и поставьте настоящий мат.</p>
         </div>
-      </div>
+      </EditorialBand>
       <div className="daily-grid">
         {ENDGAMES.map((e) => (
           <button

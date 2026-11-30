@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Arrow } from 'react-chessboard'
 import { useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
-import { EditorialBackdrop } from '../components/EditorialPhoto'
+import { EditorialBand } from '../components/EditorialPhoto'
 import { GameHistoryBar, GameSoundButton } from '../components/GameControls'
 import { FlagIcon, FlipIcon, LightbulbIcon, PlayIcon, RotateIcon, SettingsIcon, UndoIcon } from '../components/icons'
 import { MoveList, MoveMarkLegend, type MoveMark } from '../components/MoveList'
@@ -80,9 +80,18 @@ function commitMove(gameId: number, ply: number, uci: string, tag: MoveTag, expe
 export function PlayPage() {
   const game = useStore(botGameStore)
   const [setupOpen, setSetupOpen] = useState(false)
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const showSetup = params.get('view') === 'setup'
+  const closeSetup = () => {
+    setSetupOpen(false)
+    if (showSetup) {
+      const next = new URLSearchParams(params)
+      next.delete('view')
+      setParams(next, { replace: true })
+    }
+  }
   if (params.get('preview') === 'mate') return <PlayPreview />
-  if (!game || setupOpen) return <PlaySetup canReturn={!!game} onClose={() => setSetupOpen(false)} />
+  if (!game || setupOpen || showSetup) return <PlaySetup canReturn={!!game} onClose={closeSetup} />
   return (
     <GameView
       key={game.id}
@@ -141,13 +150,12 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="chess-photo-banner chess-setup-photo">
-        <EditorialBackdrop photo="close-game" position="62% 58%" cutout="king-cutout" />
-        <PageHeader
-          title="Игра с ботом"
-          subtitle="Применяйте дебюты в партии: бот отвечает по теории курса, иногда сворачивает с неё, а дальше играет сам."
-        />
-      </div>
+      <EditorialBand stage photo="study-pieces" cutout="portrait-cutout" titleId="play-title">
+        <div className="editorial-band-copy">
+          <h1 id="play-title">Игра с ботом</h1>
+          <p>Применяйте дебюты в партии: бот отвечает по теории курса, иногда сворачивает с неё, а дальше играет сам.</p>
+        </div>
+      </EditorialBand>
       <Card className="flex flex-col gap-4">
         <Field label="Дебют">
           <select

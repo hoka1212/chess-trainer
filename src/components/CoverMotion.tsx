@@ -1,13 +1,8 @@
-import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { ArrowDown } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
 import { EditorialPhoto } from './EditorialPhoto'
-import { editorialArt, type EditorialPhotoName } from '../lib/editorialPhotos'
-
-const SCENES = [
-  { photo: 'match', subject: 'king-cutout', label: 'За шахматной доской', position: '62% 49%', smallPosition: '72% 48%' },
-  { photo: 'handshake', subject: 'king-cutout', label: 'Перед началом матча', position: '62% 48%', smallPosition: '68% 44%' },
-  { photo: 'study-pieces', subject: 'portrait-cutout', label: 'В поисках хода', position: '58% 52%', smallPosition: '55% 49%' },
-] as const satisfies readonly { photo: EditorialPhotoName; subject: string; label: string; position: string; smallPosition: string }[]
+import { SectionPager } from './SectionPager'
+import { PHOTO_FOCUS, editorialArt } from '../lib/editorialPhotos'
 
 const TILES = [
   { x: -171, y: -90, angle: -112, crop: '94% 38%' },
@@ -19,13 +14,7 @@ const TILES = [
 ]
 
 export function CoverMotion({ children, motion }: { children: ReactNode; motion: boolean }) {
-  const [index, setIndex] = useState(0)
-  const [take, setTake] = useState(0)
-  const scene = SCENES[index]
-  const changeScene = (direction: number) => {
-    setIndex((current) => (current + direction + SCENES.length) % SCENES.length)
-    setTake((current) => current + 1)
-  }
+  const [position, mobile] = PHOTO_FOCUS.match!
   const moveToStudy = () => {
     const target = document.getElementById('study-title')
     const animate = motion && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -34,18 +23,17 @@ export function CoverMotion({ children, motion }: { children: ReactNode; motion:
   }
 
   return (
-    <section className="editorial-cover motion-cover" aria-labelledby="cover-title" data-cover-photo={scene.photo} data-cover-subject={scene.subject}>
+    <section className="motion-cover full-bleed" aria-labelledby="cover-title">
       <div
         className="motion-cover-scene"
-        key={take}
         aria-hidden="true"
         style={{
-          '--cover-photo': `url('${editorialArt(scene.photo)}')`,
-          '--cover-photo-position': scene.position,
-          '--cover-photo-mobile': scene.smallPosition,
+          '--cover-photo': `url('${editorialArt('match')}')`,
+          '--cover-photo-position': position,
+          '--cover-photo-mobile': mobile,
         } as CSSProperties}
       >
-        <EditorialPhoto photo={scene.photo} className="motion-cover-photo" priority={take === 0} eager />
+        <EditorialPhoto photo="match" className="motion-cover-photo" priority />
         <div className="motion-cover-ink" />
         {motion && (
           <div className="motion-cover-graphic">
@@ -59,18 +47,14 @@ export function CoverMotion({ children, motion }: { children: ReactNode; motion:
             ))}
           </div>
         )}
-        <img className="motion-cover-cutout" src={editorialArt(scene.subject)} alt="" decoding="async" />
+        <img className="motion-cover-cutout" src={editorialArt('king-cutout')} alt="" decoding="async" />
       </div>
       {children}
       <div className="motion-cover-footer">
         <button type="button" className="motion-cover-scroll" onClick={moveToStudy}>
           <ArrowDown size={17} aria-hidden="true" /> За доску
         </button>
-        <div className="motion-cover-controls" role="group" aria-label="Фотографии на обложке">
-          <button type="button" aria-label="Предыдущее фото" onClick={() => changeScene(-1)}><ArrowLeft size={19} /></button>
-          <span aria-live="polite" className="motion-cover-count"><span className="sr-only">{scene.label}. </span>{index + 1} / {SCENES.length}</span>
-          <button type="button" aria-label="Следующее фото" onClick={() => changeScene(1)}><ArrowRight size={19} /></button>
-        </div>
+        <SectionPager />
       </div>
     </section>
   )

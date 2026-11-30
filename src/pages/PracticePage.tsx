@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CHAPTERS, type Skill } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
-import { EditorialBackdrop } from '../components/EditorialPhoto'
+import { EditorialBand } from '../components/EditorialPhoto'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { diagnosticDrill, dueOpeningTactics, learningStore, practiceDrill, practiceSet, recordAnswer, type Answer } from '../lib/learning'
 import { loadOpeningTactics, type OpeningPuzzle } from '../lib/openingTactics'
@@ -49,12 +49,10 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
   const activeMode = practiceModes.find(({ id }) => id === actualMode)!
   const title = challenge ? 'Задачи после диагностики' : actualMode === 'mixed' ? (skillTitle ?? 'Практика за доской') : activeMode.title
   const completed = answers.length
-  return (
-    <div className="studio-page curriculum-session practice-editorial">
-      <header className="curriculum-heading chess-photo-banner chess-photo-banner--compact">
-        <EditorialBackdrop photo="study-portrait" position="60% 46%" />
+  const heading = (
+      <header className="curriculum-heading">
         <div>
-          <h1>{title}</h1>
+          <h1 id="practice-title">{title}</h1>
           {!finished && queue.length > 0 && (
             <p>
               {actualMode === 'diagnostic'
@@ -70,6 +68,12 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
           </div>
         )}
       </header>
+  )
+  return (
+    <div className="studio-page curriculum-session practice-editorial">
+      {actualMode === 'mixed' && !actualSkill && !challenge && !finished ? (
+        <EditorialBand photo="fischer-after-play" titleId="practice-title" stage className="section-stage--compact">{heading}</EditorialBand>
+      ) : heading}
       <nav className="practice-modes" aria-label="Виды практики">
         {practiceModes.map(({ id, title, path }) => (
           <Link key={id} to={path} aria-current={id === actualMode && !actualSkill ? 'page' : undefined}>

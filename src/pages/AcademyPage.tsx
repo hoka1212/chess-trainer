@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CHAPTERS, LESSONS, type Lesson } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
-import { EditorialBackdrop } from '../components/EditorialPhoto'
+import { EditorialBand } from '../components/EditorialPhoto'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { learningStore, lessonState, nextLesson, recordAnswer, type Answer } from '../lib/learning'
 import { useStore } from '../lib/storage'
@@ -16,22 +16,20 @@ export function AcademyPage() {
   const finished = complete === LESSONS.length
   return (
     <div className="studio-page curriculum-page">
-      <header className="curriculum-heading">
-        <div>
-          <h1>Учебный маршрут</h1>
-          <p>Шесть глав о том, как видеть угрозы, выбирать план и доводить позицию до победы.</p>
-        </div>
-        <div className="curriculum-meter">
-          <label htmlFor="curriculum-progress">Пройдено {complete} из {LESSONS.length} уроков</label>
-          <progress id="curriculum-progress" max={LESSONS.length} value={complete} />
-        </div>
-      </header>
-      <section
-        className="curriculum-next chess-photo-banner chess-photo-banner--light"
-        aria-labelledby="curriculum-next-title"
-      >
-        <EditorialBackdrop photo="board-overhead" position="64% 59%" />
-        <div>
+      <EditorialBand photo="library" titleId="learning-title" stage>
+        <header className="curriculum-heading">
+          <div>
+            <h1 id="learning-title">Учебный маршрут</h1>
+            <p>Шесть глав о том, как видеть угрозы, выбирать план и доводить позицию до победы.</p>
+          </div>
+          <div className="curriculum-meter">
+            <label htmlFor="curriculum-progress">Пройдено {complete} из {LESSONS.length} уроков</label>
+            <progress id="curriculum-progress" max={LESSONS.length} value={complete} />
+          </div>
+        </header>
+      </EditorialBand>
+      <EditorialBand photo="painted-board" cutout="king-cutout" className="curriculum-next" titleId="curriculum-next-title">
+        <div className="editorial-band-copy">
           <p className="curriculum-label">{finished ? 'Все главы пройдены' : 'Следующий урок'}</p>
           <h2 id="curriculum-next-title">{next?.title ?? 'Практика на новых позициях'}</h2>
           <p>{next?.summary ?? 'Закрепите изученное на позициях из разных глав.'}</p>
@@ -39,7 +37,7 @@ export function AcademyPage() {
         <Link className="studio-button" to={next ? `/learn/${next.id}` : '/practice'}>
           {finished ? 'Перейти к практике' : complete ? 'Продолжить обучение' : 'Начать урок'}
         </Link>
-      </section>
+      </EditorialBand>
       <div className="curriculum-chapters">
         <h2>Главы</h2>
         {CHAPTERS.map((chapter, index) => {
@@ -130,22 +128,25 @@ function LessonSession({ lesson }: { lesson: Lesson }) {
     setAnswers((previous) => [...previous.filter((a) => a.id !== answer.id), answer])
     if (answer.status !== 'revealed') logActivity('tactics')
   }
+  const heading = (
+    <div className="studio-heading">
+      <div>
+        <span className="eyebrow">
+          {started && !finished
+            ? `Практика · задание ${index + 1} из ${lesson.drills.length}`
+            : `${lesson.minutes} минут · объяснение и практика`}
+        </span>
+        <h1 id="lesson-title">{lesson.title}</h1>
+        <p>{lesson.summary}</p>
+      </div>
+    </div>
+  )
   return (
     <div className="studio-page curriculum-session">
       <Link to="/learn" className="breadcrumb">
         Учебный маршрут / {chapter.title}
       </Link>
-      <div className="studio-heading">
-        <div>
-          <span className="eyebrow">
-            {started && !finished
-              ? `Практика · задание ${index + 1} из ${lesson.drills.length}`
-              : `${lesson.minutes} минут · объяснение и практика`}
-          </span>
-          <h1>{lesson.title}</h1>
-          <p>{lesson.summary}</p>
-        </div>
-      </div>
+      {started ? heading : <EditorialBand photo="lamplit-game" titleId="lesson-title">{heading}</EditorialBand>}
       {!started ? (
         <div className="lesson-intro">
           <section className="theory-card">

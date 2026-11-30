@@ -64,7 +64,7 @@
 }
 .editorial-study-links > a svg,
 .editorial-opening-list > a > svg {
-  color: var(--brass);
+  color: var(--green);
   margin-top: 3px;
 }
 .editorial-study-links > a svg:last-child,
@@ -86,11 +86,14 @@
   margin-top: 4px;
 }
 .editorial-opening-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   grid-column: 1 / -1;
   font-size: 0.78rem;
   font-weight: 670;
   letter-spacing: 0.085em;
-  color: var(--brass);
+  color: var(--green);
   text-transform: uppercase;
 }
 .editorial-opening-list > a > svg {

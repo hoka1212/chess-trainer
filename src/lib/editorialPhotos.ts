@@ -23,4 +23,28 @@ export const EDITORIAL_PHOTOS = {
 } as const
 
 export type EditorialPhotoName = keyof typeof EDITORIAL_PHOTOS
-export const editorialArt = (name: string) => `${import.meta.env.BASE_URL}editorial/motion/${name}.webp`
+export type EditorialCutout = 'king-cutout' | 'portrait-cutout'
+export const editorialArt = (name: EditorialPhotoName | EditorialCutout) => `${import.meta.env.BASE_URL}editorial/motion/${name}.webp`
+
+// Put the subject in the visible right-hand area of each composition, including narrow crops.
+export const PHOTO_FOCUS: Partial<Record<EditorialPhotoName, [desktop: string, mobile: string]>> = {
+  match: ['62% 42%', '72% 38%'],
+  handshake: ['65% 18%', '71% 11%'],
+  'match-analysis': ['31% 28%', '34% 24%'],
+  'study-pieces': ['52% 52%', '51% 53%'],
+  'light-on-board': ['58% 43%', '58% 43%'],
+  'fischer-after-play': ['48% 66%', '47% 67%'],
+  'chess-room': ['61% 52%', '61% 44%'],
+  library: ['51% 16%', '53% 13%'],
+  'quiet-night': ['58% 36%', '64% 34%'],
+  'lamplit-game': ['58% 30%', '56% 28%'],
+  'painted-board': ['54% 15%', '52% 15%'],
+  'tournament-hall': ['64% 36%', '65% 34%'],
+  grandmasters: ['58% 13%', '65% 12%'],
+  'close-game': ['54% 28%', '52% 20%'],
+  'champion-portrait': ['center 27%', 'center 22%'],
+  'study-portrait': ['51% 24%', '52% 19%'],
+  'board-overhead': ['center 50%', 'center 51%'],
+  'fallen-king': ['49% 56%', '51% 56%'],
+  'feline-checkmate': ['69% 30%', '69% 24%'],
+}

@@ -1,7 +1,7 @@
 import { ArrowRight, Bookmark, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { EditorialBackdrop } from '../components/EditorialPhoto'
+import { EditorialBand } from '../components/EditorialPhoto'
 import { useCourses } from '../data'
 import { KIND_LABEL, SIDE_LABEL, type Course, type CourseKind, type Side } from '../lib/courses'
 import { openingStudioStore } from '../lib/openingStudio'
@@ -42,16 +42,15 @@ export function OpeningsPage() {
   const main = filtered.filter((course) => !starters.some((starter) => starter.id === course.id))
   return (
     <div className="work-page library-work opening-library-editorial">
-      <header className="work-heading library-editorial-title chess-photo-banner">
-        <EditorialBackdrop photo="light-on-board" position="61% 47%" />
-        <div className="library-title-copy">
-          <h1>Дебюты</h1>
+      <EditorialBand stage photo="handshake" titleId="opening-library-title" className="opening-library-band">
+        <div className="library-title-copy editorial-band-copy">
+          <h1 id="opening-library-title">Дебюты</h1>
           <p>Разберите планы обеих сторон, проверьте ответы соперника и соберите свой репертуар.</p>
           <Link className="work-button outline" to="/openings/new">
             <Plus size={18} aria-hidden="true" /> Свой курс или PGN
           </Link>
         </div>
-      </header>
+      </EditorialBand>
       <nav aria-label="Фильтры дебютов" className="work-tabs library-tabs opening-editorial-tabs">
         {TABS.map(({ key, label }) => (
           <button

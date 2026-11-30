@@ -1,36 +1,40 @@
-import { BookOpen, Compass, House, LibraryBig, Menu, Puzzle, ScanSearch, Settings2, Swords, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
-
-const NAV = [
-  { to: '/', label: 'Главная', icon: House, group: [] },
-  { to: '/learn', label: 'Уроки', icon: BookOpen, group: ['/strategy'] },
-  { to: '/openings', label: 'Дебюты', icon: LibraryBig, group: [] },
-  { to: '/practice', label: 'Практика', icon: Puzzle, group: ['/endgames', '/coordinates'] },
-  { to: '/play', label: 'Играть', icon: Swords, group: [] },
-  { to: '/review', label: 'Разбор', icon: ScanSearch, group: [] },
-]
+import { Compass, Menu, Settings2, X } from 'lucide-react'
+import { useLayoutEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
+import { SITE_SECTIONS, sectionIndex, sectionLanding } from '../lib/sectionNavigation'
+import { settingsStore } from '../lib/settings'
+import { useStore } from '../lib/storage'
+import { SectionPager } from './SectionPager'
 
 export function Layout() {
-  const { pathname } = useLocation()
+  const { pathname, state } = useLocation()
+  const navigationType = useNavigationType()
+  const { animations } = useStore(settingsStore)
+  const current = sectionIndex(pathname)
+  const direction = navigationType === 'POP' ? 'back' : state?.sectionDirection === 'back' ? 'back' : 'forward'
   const [menuFor, setMenuFor] = useState<string>()
   const menu = pathname === menuFor
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+  useLayoutEffect(() => {
+    document.documentElement.dataset.sectionDirection = direction
+  }, [direction])
   return (
-    <div className="site-shell">
+    <div className="site-shell" data-interface-motion={animations} data-section-direction={direction}>
       <header className="site-header">
         <div className="site-header-inner">
-          <NavLink to="/" className="site-brand">
+          <NavLink to="/" className="site-brand" viewTransition={animations && pathname !== '/'} state={{ sectionDirection: 'back' }}>
             <strong>Chessboard</strong>
           </NavLink>
           <nav className="site-navigation" aria-label="Основная навигация" data-open={menu}>
-            {NAV.map(({ to, label, icon: Icon, group }) => (
+            {SITE_SECTIONS.map(({ to, label, icon: Icon, group }, index) => (
               <NavLink
                 key={to}
-                to={to}
+                to={sectionLanding(to)}
                 end={to === '/'}
+                viewTransition={animations && index !== current}
+                state={{ sectionDirection: index < current ? 'back' : 'forward' }}
                 onClick={() => setMenuFor(undefined)}
                 className={({ isActive }) =>
                   isActive || group.some((prefix) => pathname.startsWith(prefix)) ? 'active' : ''
@@ -77,6 +81,7 @@ export function Layout() {
       </a>
       <main id="main-content" className="site-main" tabIndex={-1}>
         <Outlet />
+        {current >= 0 && <div className="section-pager-fallback"><SectionPager /></div>}
       </main>
     </div>
   )

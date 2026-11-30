@@ -1,11 +1,10 @@
-import { ArrowRight, BookOpen, GitBranch, Play, ScanSearch, Target } from 'lucide-react'
+import { ArrowRight, BookOpen, GitBranch, Play, ScanSearch, Shield, Swords, Target } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { CoverMotion } from '../components/CoverMotion'
-import { EditorialBackdrop, EditorialPhoto } from '../components/EditorialPhoto'
+import { EditorialBand } from '../components/EditorialPhoto'
 import { useCourses } from '../data'
 import { LESSONS } from '../data/academy'
-import type { EditorialPhotoName } from '../lib/editorialPhotos'
 import { dueDrills, dueOpeningTactics, learningStore, lessonState, nextLesson } from '../lib/learning'
 import { dueOpeningReviews, openingStudioStore } from '../lib/openingStudio'
 import { personalStore } from '../lib/personalPractice'
@@ -13,19 +12,10 @@ import { useStore } from '../lib/storage'
 import { settingsStore } from '../store'
 
 const FEATURED = [
-  { id: 'italian', photo: 'fischer-at-board', idea: 'Развивайте фигуры и готовьте пешечный удар d4.' },
-  { id: 'london', photo: 'board-overhead', idea: 'Соберите знакомую расстановку и ответьте на давление по центру.' },
-  { id: 'kings-indian', photo: 'champion-at-board', idea: 'Подготовьте контратаку, когда соперник занял центр.' },
+  { id: 'italian', icon: Swords, idea: 'Развивайте фигуры и готовьте пешечный удар d4.' },
+  { id: 'london', icon: GitBranch, idea: 'Соберите знакомую расстановку и ответьте на давление по центру.' },
+  { id: 'kings-indian', icon: Shield, idea: 'Подготовьте контратаку, когда соперник занял центр.' },
 ] as const
-
-const ARCHIVE: { photo: EditorialPhotoName; caption: string }[] = [
-  { photo: 'tournament-hall', caption: 'Турнирный зал' },
-  { photo: 'grandmasters', caption: 'Разбор за доской' },
-  { photo: 'library', caption: 'Шахматы и книги' },
-  { photo: 'fischer-after-play', caption: 'После партии' },
-  { photo: 'painted-board', caption: 'Партия в живописи' },
-  { photo: 'feline-checkmate', caption: 'Шахматная фантазия' },
-]
 
 export function DashboardPage() {
   const data = useStore(learningStore)
@@ -75,7 +65,6 @@ export function DashboardPage() {
         </header>
         <div className="editorial-study-links">
           <Link to={due ? '/practice?mode=review' : '/practice?mode=diagnostic'}>
-            <EditorialPhoto photo="study-pieces" className="editorial-study-photo" />
             <Target size={22} aria-hidden="true" />
             <div>
               <h3>{due ? 'Повторить задачи' : 'Решить задачи'}</h3>
@@ -84,7 +73,6 @@ export function DashboardPage() {
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
           <Link to="/play">
-            <EditorialPhoto photo="light-on-board" className="editorial-study-photo" />
             <Play size={22} aria-hidden="true" />
             <div>
               <h3>Сыграть партию</h3>
@@ -93,7 +81,6 @@ export function DashboardPage() {
             <ArrowRight size={18} aria-hidden="true" />
           </Link>
           <Link to={personalDue ? '/practice/mine' : '/review'}>
-            <EditorialPhoto photo="match-analysis" className="editorial-study-photo" />
             <ScanSearch size={22} aria-hidden="true" />
             <div>
               <h3>{personalDue ? 'Вернуться к своим позициям' : 'Разобрать свою партию'}</h3>
@@ -112,13 +99,12 @@ export function DashboardPage() {
           </Link>
         </header>
         <div className="editorial-opening-list">
-          {FEATURED.map(({ id, photo, idea }) => {
+          {FEATURED.map(({ id, icon: Icon, idea }) => {
             const course = courses.find((item) => item.id === id)
             if (!course) return null
             return (
               <Link key={id} to={`/openings/${id}`}>
-                <EditorialPhoto photo={photo} className="editorial-opening-photo" />
-                <span className="editorial-opening-side">{course.side === 'white' ? 'За белых' : 'За чёрных'}</span>
+                <span className="editorial-opening-side"><Icon size={16} aria-hidden="true" />{course.side === 'white' ? 'За белых' : 'За чёрных'}</span>
                 <h3>{course.name}</h3>
                 <p>{idea}</p>
                 <ArrowRight size={18} aria-hidden="true" />
@@ -128,8 +114,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <section className="editorial-plate chess-photo-banner chess-photo-banner--wide" aria-labelledby="strategy-title">
-        <EditorialBackdrop photo="quiet-night" position="57% 53%" />
+      <EditorialBand photo="quiet-night" className="editorial-plate" titleId="strategy-title">
         <div className="editorial-plate-copy">
           <h2 id="strategy-title">Что делать после дебюта?</h2>
           <p>Разберите пешечную структуру и найдите, где у ваших фигур есть работа.</p>
@@ -137,19 +122,7 @@ export function DashboardPage() {
             <BookOpen size={17} /> К урокам стратегии <ArrowRight size={17} />
           </Link>
         </div>
-      </section>
-
-      <section className="editorial-section editorial-archive" aria-labelledby="archive-title">
-        <header className="editorial-section-head"><h2 id="archive-title">Шахматы в кадре</h2></header>
-        <div className="editorial-archive-wall">
-          {ARCHIVE.map(({ photo, caption }) => (
-            <figure key={photo}>
-              <EditorialPhoto photo={photo} />
-              <figcaption>{caption}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
+      </EditorialBand>
     </div>
   )
 }

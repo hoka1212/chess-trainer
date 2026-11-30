@@ -237,7 +237,7 @@ export function CoordinatesPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <div className={running ? undefined : 'chess-photo-banner chess-photo-banner--compact chess-setup-photo'}>
-        {!running && <EditorialBackdrop photo="light-on-board" position="62% 61%" />}
+        {!running && <EditorialBackdrop photo="light-on-board" />}
         <PageHeader title="Тренажёр координат" subtitle="Найдите на доске названную клетку как можно быстрее." />
       </div>
 

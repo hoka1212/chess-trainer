@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
-import { EditorialBackdrop } from '../components/EditorialPhoto'
+import { EditorialBand } from '../components/EditorialPhoto'
 import { CHAPTERS, LESSONS, type Skill } from '../data/academy'
 import { askBot } from '../engine/client'
 import { replay } from '../lib/botGame'
@@ -93,13 +93,12 @@ export function ReviewPage() {
   }
   return (
     <div className="studio-page">
-      <div className="studio-heading chess-photo-banner">
-        <EditorialBackdrop photo="champion-portrait" position="center 32%" />
-        <div>
-          <h1>Разбор партии</h1>
+      <EditorialBand stage photo="grandmasters" titleId="review-title">
+        <div className="editorial-band-copy">
+          <h1 id="review-title">Разбор партии</h1>
           <p>{fromBot ? 'Запись партии с ботом уже загружена. Найдите моменты, которые стоит переиграть.' : 'Загрузите запись партии и разберите до трёх моментов. Все вычисления происходят в вашем браузере.'}</p>
         </div>
-      </div>
+      </EditorialBand>
       <div className="review-input-layout">
         <section className="theory-card">
           <label className="field-label" htmlFor="pgn-input">
@@ -218,69 +217,71 @@ export function ReviewPage() {
           ))}
         </section>
       )}
-      <section className="method-note">
-        <span className="eyebrow">Дневник практики</span>
-        <h2>Что возьмёте в следующую партию?</h2>
-        <label htmlFor="review-note" className="field-label">
-          Один вывод своими словами
-        </label>
-        <textarea
-          id="review-note"
-          className="journal-input"
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value)
-            setSaved(false)
-          }}
-          maxLength={1000}
-          placeholder="Например: я пропустил нападение на коня. После хода соперника буду проверять его угрозу."
-        />
-        <div className="review-start">
-          <label className="field-label" htmlFor="journal-skill">
-            Тема для повторения
-            <select id="journal-skill" value={skill} onChange={(e) => setSkill(e.target.value as Skill)}>
-              {CHAPTERS.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
+      <EditorialBand className="review-journal-band" titleId="review-journal-title">
+        <div className="method-note">
+          <span className="eyebrow">Дневник практики</span>
+          <h2 id="review-journal-title">Что возьмёте в следующую партию?</h2>
+          <label htmlFor="review-note" className="field-label">
+            Один вывод своими словами
           </label>
-          <button
-            className="studio-button secondary"
-            disabled={!note.trim() || saved}
-            onClick={() => {
-              const at = Date.now()
-              learningStore.set((d) => ({
-                ...d,
-                journal: [...d.journal, { id: at, at, note: note.trim(), skill }].slice(-100),
-              }))
-              setSaved(true)
-              logActivity('reviews')
+          <textarea
+            id="review-note"
+            className="journal-input"
+            value={note}
+            onChange={(e) => {
+              setNote(e.target.value)
+              setSaved(false)
             }}
-          >
-            {saved ? 'Вывод сохранён' : 'Сохранить вывод'}
-          </button>
-          <Link className="text-link" to={`/practice?skill=${skill}`}>
-            Повторить тему
-          </Link>
-        </div>
-        {data.journal.length > 0 && (
-          <div className="journal-history">
-            {data.journal
-              .slice(-3)
-              .reverse()
-              .map((n) => (
-                <div key={n.id}>
-                  <span>
-                    {new Date(n.at).toLocaleDateString('ru-RU')} · {CHAPTERS.find((c) => c.id === n.skill)?.title}
-                  </span>
-                  <p>{n.note}</p>
-                </div>
-              ))}
+            maxLength={1000}
+            placeholder="Например: я пропустил нападение на коня. После хода соперника буду проверять его угрозу."
+          />
+          <div className="review-start">
+            <label className="field-label" htmlFor="journal-skill">
+              Тема для повторения
+              <select id="journal-skill" value={skill} onChange={(e) => setSkill(e.target.value as Skill)}>
+                {CHAPTERS.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="studio-button secondary"
+              disabled={!note.trim() || saved}
+              onClick={() => {
+                const at = Date.now()
+                learningStore.set((d) => ({
+                  ...d,
+                  journal: [...d.journal, { id: at, at, note: note.trim(), skill }].slice(-100),
+                }))
+                setSaved(true)
+                logActivity('reviews')
+              }}
+            >
+              {saved ? 'Вывод сохранён' : 'Сохранить вывод'}
+            </button>
+            <Link className="text-link" to={`/practice?skill=${skill}`}>
+              Повторить тему
+            </Link>
           </div>
-        )}
-      </section>
+          {data.journal.length > 0 && (
+            <div className="journal-history">
+              {data.journal
+                .slice(-3)
+                .reverse()
+                .map((n) => (
+                  <div key={n.id}>
+                    <span>
+                      {new Date(n.at).toLocaleDateString('ru-RU')} · {CHAPTERS.find((c) => c.id === n.skill)?.title}
+                    </span>
+                    <p>{n.note}</p>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      </EditorialBand>
     </div>
   )
 }

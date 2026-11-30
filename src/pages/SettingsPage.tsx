@@ -112,7 +112,7 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="chess-photo-banner chess-photo-banner--compact chess-setup-photo">
-        <EditorialBackdrop photo="board-overhead" position="62% 48%" />
+        <EditorialBackdrop photo="board-overhead" />
         <PageHeader title="Настройки" />
       </div>
 
@@ -145,7 +145,7 @@ export function SettingsPage() {
             onChange={(showNotation) => set({ showNotation })}
             label="Подписи клеток (a–h, 1–8) на доске дебютов"
           />
-          <Toggle checked={settings.animations} onChange={(animations) => set({ animations })} label="Анимация фигур и обложки" />
+          <Toggle checked={settings.animations} onChange={(animations) => set({ animations })} label="Анимация интерфейса" />
           <Toggle checked={settings.sound} onChange={(sound) => set({ sound })} label="Звуки ходов в партии" />
         </div>
       </Card>

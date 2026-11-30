@@ -258,7 +258,7 @@ function Studio({ course }: { course: Course }) {
         <span aria-current="page">{course.name}</span>
       </nav>
       <header className="work-heading opening-heading chess-photo-banner chess-photo-banner--compact">
-        <EditorialBackdrop photo={course.side === 'white' ? 'chess-room' : 'tournament-hall'} position="62% 46%" />
+        <EditorialBackdrop photo={course.side === 'white' ? 'chess-room' : 'tournament-hall'} />
         <div>
           <p className="work-kicker">
             {course.side === 'white' ? 'За белых' : 'За чёрных'}
