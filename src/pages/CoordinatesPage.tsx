@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Chessboard, type SquareHandlerArgs } from 'react-chessboard'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { CheckIcon, ClockIcon, PlayIcon, RotateIcon, TargetIcon, XIcon } from '../components/icons'
 import { Badge, Button, Card, PageHeader, Segmented, StatTile, Toggle } from '../components/ui'
 import { keyboardSquareStyle, notationInk, useBoardKeys } from '../lib/boardKeys'
@@ -235,7 +236,10 @@ export function CoordinatesPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Тренажёр координат" subtitle="Найдите на доске названную клетку как можно быстрее." />
+      <div className={running ? undefined : 'chess-photo-banner chess-photo-banner--compact chess-setup-photo'}>
+        {!running && <EditorialBackdrop photo="light-on-board" position="62% 61%" />}
+        <PageHeader title="Тренажёр координат" subtitle="Найдите на доске названную клетку как можно быстрее." />
+      </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">

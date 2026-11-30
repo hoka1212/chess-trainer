@@ -6,6 +6,7 @@ import '@fontsource-variable/source-sans-3'
 import './index.css'
 import './studio.css'
 import './editorial.css'
+import './photo-motion.css'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

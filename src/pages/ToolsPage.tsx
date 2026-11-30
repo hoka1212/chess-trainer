@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 export function ToolsPage() {
   const tools = [
     {
@@ -29,7 +30,8 @@ export function ToolsPage() {
   ]
   return (
     <div className="studio-page">
-      <div className="studio-heading">
+      <div className="studio-heading chess-photo-banner">
+        <EditorialBackdrop photo="lamplit-game" position="62% 45%" />
         <div>
           <span className="eyebrow">Всё под рукой</span>
           <h1>Библиотека и инструменты</h1>

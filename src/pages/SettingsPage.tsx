@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { DownloadIcon, TrashIcon, UploadIcon } from '../components/icons'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { Button, Card, ConfirmButton, PageHeader, Segmented, Toggle } from '../components/ui'
 import { useStore } from '../lib/storage'
 import { EMPTY_LEARNING, learningStore } from '../lib/learning'
@@ -110,7 +111,10 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Настройки" />
+      <div className="chess-photo-banner chess-photo-banner--compact chess-setup-photo">
+        <EditorialBackdrop photo="board-overhead" position="62% 48%" />
+        <PageHeader title="Настройки" />
+      </div>
 
       <Card>
         <h2 className="mb-3 font-semibold">Доска</h2>
@@ -141,7 +145,7 @@ export function SettingsPage() {
             onChange={(showNotation) => set({ showNotation })}
             label="Подписи клеток (a–h, 1–8) на доске дебютов"
           />
-          <Toggle checked={settings.animations} onChange={(animations) => set({ animations })} label="Анимация ходов" />
+          <Toggle checked={settings.animations} onChange={(animations) => set({ animations })} label="Анимация фигур и обложки" />
           <Toggle checked={settings.sound} onChange={(sound) => set({ sound })} label="Звуки ходов в партии" />
         </div>
       </Card>

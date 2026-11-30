@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, BookOpen, Check, Layers3 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { PuzzleRunner } from '../components/PuzzleRunner'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { STRATEGY } from '../data/strategy'
 import { strategyStore } from '../lib/personalPractice'
 import { useStore } from '../lib/storage'
@@ -58,7 +59,8 @@ export function StrategyPage() {
       <Link className="work-back" to="/learn">
         <ArrowLeft size={16} /> Учебный маршрут
       </Link>
-      <header className="work-heading">
+      <header className="work-heading chess-photo-banner">
+        <EditorialBackdrop photo="quiet-night" position="57% 49%" />
         <div>
           <h1>Стратегия и расчёт</h1>
           <p>Поймите пешечную структуру, выберите план и проверьте его на доске.</p>

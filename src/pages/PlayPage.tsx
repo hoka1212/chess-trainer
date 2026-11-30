@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Arrow } from 'react-chessboard'
 import { useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { GameHistoryBar, GameSoundButton } from '../components/GameControls'
 import { FlagIcon, FlipIcon, LightbulbIcon, PlayIcon, RotateIcon, SettingsIcon, UndoIcon } from '../components/icons'
 import { MoveList, MoveMarkLegend, type MoveMark } from '../components/MoveList'
@@ -140,10 +141,13 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
-        title="Игра с ботом"
-        subtitle="Применяйте дебюты в партии: бот отвечает по теории курса, иногда сворачивает с неё, а дальше играет сам."
-      />
+      <div className="chess-photo-banner chess-setup-photo">
+        <EditorialBackdrop photo="close-game" position="62% 58%" cutout="king-cutout" />
+        <PageHeader
+          title="Игра с ботом"
+          subtitle="Применяйте дебюты в партии: бот отвечает по теории курса, иногда сворачивает с неё, а дальше играет сам."
+        />
+      </div>
       <Card className="flex flex-col gap-4">
         <Field label="Дебют">
           <select

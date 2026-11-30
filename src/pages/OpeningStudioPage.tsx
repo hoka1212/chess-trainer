@@ -20,6 +20,7 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { OpeningTactics } from '../components/OpeningTactics'
 import { RepertoireCoverage } from '../components/RepertoireCoverage'
 import { ConfirmButton } from '../components/ui'
@@ -256,7 +257,8 @@ function Studio({ course }: { course: Course }) {
         <ChevronRight size={14} aria-hidden="true" />
         <span aria-current="page">{course.name}</span>
       </nav>
-      <header className="work-heading opening-heading">
+      <header className="work-heading opening-heading chess-photo-banner chess-photo-banner--compact">
+        <EditorialBackdrop photo={course.side === 'white' ? 'chess-room' : 'tournament-hall'} position="62% 46%" />
         <div>
           <p className="work-kicker">
             {course.side === 'white' ? 'За белых' : 'За чёрных'}

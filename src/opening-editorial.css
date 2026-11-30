@@ -298,17 +298,6 @@
   padding-block: 15px;
 }
 
-.library-title-image {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 0 auto;
-  width: min(67%, 760px);
-  height: 100%;
-  object-fit: cover;
-  object-position: 58% 58%;
-  mask-image: linear-gradient(to right, transparent 1%, #000 62%);
-  pointer-events: none;
-}
 
 .library-title-copy {
   max-width: min(66%, 33rem);
@@ -411,10 +400,6 @@
 }
 
 @media (max-width: 720px) {
-  .library-title-image {
-    width: min(72%, 430px);
-    opacity: 0.48;
-  }
 
   .library-title-copy {
     max-width: min(80%, 28rem);

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CHAPTERS, LESSONS, type Lesson } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { learningStore, lessonState, nextLesson, recordAnswer, type Answer } from '../lib/learning'
 import { useStore } from '../lib/storage'
@@ -26,12 +27,10 @@ export function AcademyPage() {
         </div>
       </header>
       <section
-        className="curriculum-next"
+        className="curriculum-next chess-photo-banner chess-photo-banner--light"
         aria-labelledby="curriculum-next-title"
-        style={{
-          backgroundImage: `linear-gradient(90deg, #16281e 0%, #16281eeb 40%, #16281e80 100%), url('${import.meta.env.BASE_URL}editorial/archive-board.jpg')`,
-        }}
       >
+        <EditorialBackdrop photo="board-overhead" position="64% 59%" />
         <div>
           <p className="curriculum-label">{finished ? 'Все главы пройдены' : 'Следующий урок'}</p>
           <h2 id="curriculum-next-title">{next?.title ?? 'Практика на новых позициях'}</h2>

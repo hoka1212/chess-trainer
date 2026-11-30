@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { askBot } from '../engine/client'
 import { ENDGAMES, applyEndingMove, beginEnding, endingStore, restoreEnding, type EndingGame } from '../lib/endgames'
 import { playSan } from '../lib/learning'
@@ -20,7 +21,8 @@ export function EndgamesPage() {
       <Link to="/learn" className="breadcrumb">
         Учебный маршрут / Окончания
       </Link>
-      <div className="studio-heading">
+      <div className="studio-heading chess-photo-banner chess-photo-banner--light">
+        <EditorialBackdrop photo="fallen-king" position="55% 58%" />
         <div>
           <span className="eyebrow">Практика до последнего хода</span>
           <h1>Доведите перевес до победы.</h1>

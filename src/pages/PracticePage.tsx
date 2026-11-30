@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CHAPTERS, type Skill } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { diagnosticDrill, dueOpeningTactics, learningStore, practiceDrill, practiceSet, recordAnswer, type Answer } from '../lib/learning'
 import { loadOpeningTactics, type OpeningPuzzle } from '../lib/openingTactics'
@@ -50,7 +51,8 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
   const completed = answers.length
   return (
     <div className="studio-page curriculum-session practice-editorial">
-      <header className="curriculum-heading">
+      <header className="curriculum-heading chess-photo-banner chess-photo-banner--compact">
+        <EditorialBackdrop photo="study-portrait" position="60% 46%" />
         <div>
           <h1>{title}</h1>
           {!finished && queue.length > 0 && (

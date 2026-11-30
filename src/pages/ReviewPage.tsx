@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
+import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { CHAPTERS, LESSONS, type Skill } from '../data/academy'
 import { askBot } from '../engine/client'
 import { replay } from '../lib/botGame'
@@ -92,12 +93,12 @@ export function ReviewPage() {
   }
   return (
     <div className="studio-page">
-      <div className="studio-heading editorial-review-cover">
+      <div className="studio-heading chess-photo-banner">
+        <EditorialBackdrop photo="champion-portrait" position="center 32%" />
         <div>
           <h1>Разбор партии</h1>
           <p>{fromBot ? 'Запись партии с ботом уже загружена. Найдите моменты, которые стоит переиграть.' : 'Загрузите запись партии и разберите до трёх моментов. Все вычисления происходят в вашем браузере.'}</p>
         </div>
-        <img src={import.meta.env.BASE_URL + 'editorial/board-light.webp'} width="1536" height="1024" alt="" />
       </div>
       <div className="review-input-layout">
         <section className="theory-card">
