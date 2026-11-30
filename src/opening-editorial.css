@@ -494,6 +494,24 @@
   gap: 0.75rem;
 }
 
+.variation-tree-content {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.variation-tree-controls {
+  display: grid;
+  gap: 0.65rem;
+}
+
+@media (max-width: 680px) {
+  .variation-tree-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .variation-plys {
   display: flex;
   flex-wrap: wrap;

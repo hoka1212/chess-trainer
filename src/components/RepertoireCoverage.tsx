@@ -5,7 +5,9 @@ import { guideReplies, openingCandidates } from '../lib/openingGuide'
 import { boardFrom, branchesFor, courseGraph, lookupPosition, openingStudioStore, repertoireKey, toUci, type DatabasePosition } from '../lib/openingStudio'
 import { moveLabel } from '../lib/pgn'
 import { coveragePositions, coverageReplies } from '../lib/repertoireCoverage'
+import { isDue } from '../lib/srs'
 import { useStore } from '../lib/storage'
+import { ChessBoard } from './ChessBoard'
 
 const percentage = new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 1 })
 
@@ -127,6 +129,7 @@ export function RepertoireCoverage({
                   {leadIn.length > 1 && <p className="work-muted coverage-line">{leadIn.join(' ')}</p>}
                   {shown.map((reply) => {
                     const next = [...position.moves, reply.uci]
+                    const review = saved.reviews[repertoireKey(course.id, boardFrom(next).fen())]?.progress
                     return (
                       <div className="coverage-reply" key={reply.uci}>
                         <div>
@@ -141,7 +144,7 @@ export function RepertoireCoverage({
                         </div>
                         <span className={`coverage-mark ${reply.covered ? 'covered' : ''}`}>
                           {reply.covered
-                            ? (saved.reviews[repertoireKey(course.id, boardFrom(next).fen())]?.progress.due ?? Infinity) <= Date.now() ? 'К повторению' : 'Ответ сохранён'
+                            ? isDue(review) ? 'К повторению' : 'Ответ сохранён'
                             : 'Ответ не записан'}
                         </span>
                         <div className="coverage-actions">
@@ -182,6 +185,7 @@ function VariationTree({ course, path, onOpen, onTrain }: Parameters<typeof Repe
   const planned = new Set(openingCandidates(course, board, branchesFor(board.fen(), graph)).map(({ uci }) => uci))
   const preferred = legal.filter((move) => planned.has(toUci(move)) || important.has(toUci(move)) || saved.moves[key] === toUci(move))
   const choices = showAll || preferred.length === 0 ? [...preferred, ...legal.filter((move) => !preferred.includes(move))] : preferred
+  const review = saved.reviews[key]?.progress
   const select = (moves: string[]) => {
     setLine(moves)
     setShowAll(false)
@@ -189,34 +193,42 @@ function VariationTree({ course, path, onOpen, onTrain }: Parameters<typeof Repe
   return (
     <section className="coverage-node variation-tree" aria-labelledby="variation-tree-title">
       <h3 id="variation-tree-title">Дерево ходов</h3>
-      <nav className="variation-plys" aria-label="Ходы выбранной ветки">
-        <button className="work-button small outline" aria-current={!line.length ? 'step' : undefined} onClick={() => select([])}>Старт</button>
-        {history.map((san, index) => (
-          <button className="work-button small outline" key={index} aria-current={index === line.length - 1 ? 'step' : undefined} onClick={() => select(line.slice(0, index + 1))}>
-            {moveLabel(index, san)}
-          </button>
-        ))}
-      </nav>
-      <p className="work-muted">{choices.length ? (ownTurn ? 'Ваши продолжения' : 'Ответы соперника') : 'Партия окончена'}</p>
-      <div className="variation-plys">
-        {choices.map((move) => {
-          const uci = toUci(move)
-          const label = saved.moves[key] === uci ? 'Мой ход' : important.has(uci) ? 'Важное отклонение' : planned.has(uci) ? 'Ветка курса' : ''
-          return (
-            <button className="work-button small outline" key={uci} onClick={() => select([...line, uci])}>
-              {moveLabel(line.length, move.san)}{label && <small>{label}</small>}
+      <div className="variation-tree-content">
+        <ChessBoard id="variation-preview" fen={board.fen()} orientation={course.side} lastMove={board.history({ verbose: true }).at(-1)} />
+        <div className="variation-tree-controls">
+          <nav className="variation-plys" aria-label="Ходы выбранной ветки">
+            <button className="work-button small outline" aria-current={!line.length ? 'step' : undefined} onClick={() => select([])}>Старт</button>
+            {history.map((san, index) => (
+              <button className="work-button small outline" key={index} aria-current={index === line.length - 1 ? 'step' : undefined} onClick={() => select(line.slice(0, index + 1))}>
+                {moveLabel(index, san)}
+              </button>
+            ))}
+          </nav>
+          <p className="work-muted">{choices.length ? (ownTurn ? 'Ваши продолжения' : 'Ответы соперника') : 'Партия окончена'}</p>
+          {ownTurn && !board.isGameOver() && <p className="work-tip">{
+            isDue(review) ? 'Позиция к повторению' : saved.moves[key] ? 'Ваш ответ сохранён' : review ? 'Позиция изучена' : 'Ваш ответ пока не сохранён'
+          }</p>}
+          <div className="variation-plys">
+            {choices.map((move) => {
+              const uci = toUci(move)
+              const label = saved.moves[key] === uci ? 'Мой ход' : important.has(uci) ? 'Важное отклонение' : planned.has(uci) ? 'Ветка курса' : ''
+              return (
+                <button className="work-button small outline" key={uci} onClick={() => select([...line, uci])}>
+                  {moveLabel(line.length, move.san)}{label && <small>{label}</small>}
+                </button>
+              )
+            })}
+          </div>
+          {!!preferred.length && preferred.length < legal.length && (
+            <button className="work-link" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+              {showAll ? 'Свернуть остальные ходы' : `Все ходы (${legal.length})`}
             </button>
-          )
-        })}
-      </div>
-      {!!preferred.length && preferred.length < legal.length && (
-        <button className="work-link" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-          {showAll ? 'Свернуть остальные ходы' : `Все ходы (${legal.length})`}
-        </button>
-      )}
-      <div className="work-toolbar small">
-        <button className="work-button small" onClick={() => onOpen(line)}>Открыть на доске</button>
-        <button className="work-button small outline" disabled={board.isGameOver()} onClick={() => onTrain(line)}>Тренировать эту позицию</button>
+          )}
+          <div className="work-toolbar small">
+            <button className="work-button small" onClick={() => onOpen(line)}>Открыть на доске</button>
+            <button className="work-button small outline" disabled={board.isGameOver()} onClick={() => onTrain(line)}>Тренировать эту позицию</button>
+          </div>
+        </div>
       </div>
     </section>
   )

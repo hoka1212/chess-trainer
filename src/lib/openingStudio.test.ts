@@ -25,10 +25,12 @@ function load<T>(name: string): T {
 }
 
 describe('opening practice extensions', () => {
-  it('ships legal tactical positions for the side taught by every course', () => {
-    const catalogue = load<Record<string, OpeningPuzzle[]>>('tactics')
+  const catalogue = load<Record<string, OpeningPuzzle[]>>('tactics')
+  it('ships a tactical pack for every course', () => {
     expect(Object.keys(catalogue).sort()).toEqual(BUILT_IN_COURSES.map(({ id }) => id).sort())
-    for (const course of BUILT_IN_COURSES) {
+  })
+  for (const course of BUILT_IN_COURSES) {
+    it(`keeps ${course.id} tactics and opening prefixes legal`, () => {
       const pack = catalogue[course.id]
       expect(pack.length, course.id).toBeGreaterThan(0)
       expect(new Set(pack.map(({ fen }) => positionKey(fen))).size, course.id).toBe(pack.length)
@@ -42,8 +44,8 @@ describe('opening practice extensions', () => {
         expect(() => boardFrom(puzzle.opening!), puzzle.id).not.toThrow()
         for (const san of drill.line) expect(() => board.move(san), `${puzzle.id} ${san}`).not.toThrow()
       }
-    }
-  })
+    })
+  }
 
   it('ranks legal replies and counts a saved answer after a transposition', () => {
     const course = compileCourse(BUILT_IN_COURSES.find(({ id }) => id === 'london')!)
