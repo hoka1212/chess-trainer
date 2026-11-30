@@ -1,6 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { EDITORIAL_PHOTOS, PHOTO_FOCUS, editorialArt, type EditorialCutout, type EditorialPhotoName } from '../lib/editorialPhotos'
-import { SectionSelect } from './SectionSelect'
 
 export function EditorialPhoto({ photo, className, eager, priority, alt = '' }: {
   photo: EditorialPhotoName
@@ -66,7 +65,6 @@ export function EditorialBand({ titleId, children, photo, cutout, stage = false,
     <section aria-labelledby={titleId} className={`editorial-band full-bleed ${stage ? 'section-stage' : 'editorial-feature'} ${photo ? 'editorial-band--photo' : ''} ${className}`}>
       {photo && <EditorialBackdrop photo={photo} cutout={cutout} eager={stage} reveal={stage ? undefined : replayOnScroll ? 'repeat' : 'once'} />}
       <div className="editorial-band-inner">{children}</div>
-      {stage && <div className="editorial-band-navigation"><SectionSelect /></div>}
     </section>
   )
 }

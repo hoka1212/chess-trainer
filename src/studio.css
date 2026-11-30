@@ -868,14 +868,10 @@
     padding-inline: 7px;
   }
 }
-@media (max-width: 790px) {
+@media (max-width: 980px) {
   .site-header-inner {
     width: calc(100% - 34px);
     min-height: 58px;
-  }
-  .site-main {
-    min-height: calc(100dvh - 58px);
-    padding: 20px 17px 40px;
   }
   .site-actions {
     display: none;
@@ -905,6 +901,12 @@
   }
   .site-navigation a svg {
     display: block;
+  }
+}
+@media (max-width: 790px) {
+  .site-main {
+    min-height: calc(100dvh - 58px);
+    padding: 20px 17px 40px;
   }
   .work-course-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { CHAPTERS, type Skill } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
 import { SECTION_ART } from '../lib/editorialPhotos'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { diagnosticDrill, dueOpeningTactics, learningStore, practiceDrill, practiceSet, recordAnswer, type Answer } from '../lib/learning'
@@ -53,7 +54,7 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
   const heading = (
       <header className="curriculum-heading">
         <div>
-          <h1 id="practice-title">{title}</h1>
+          <MotionTitle id="practice-title">{title}</MotionTitle>
           {!finished && queue.length > 0 && (
             <p>
               {actualMode === 'diagnostic'

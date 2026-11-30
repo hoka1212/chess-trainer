@@ -32,6 +32,7 @@ export const SECTION_ART = {
   '/practice': { photo: 'fischer-after-play' },
   '/play': { photo: 'study-pieces', cutout: 'portrait-cutout' },
   '/review': { photo: 'grandmasters' },
+  '/tools': { photo: 'feline-checkmate' },
 } as const satisfies Record<string, { photo: EditorialPhotoName; cutout?: EditorialCutout }>
 
 // Put the subject in the visible right-hand area of each composition, including narrow crops.

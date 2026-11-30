@@ -2,6 +2,7 @@ import { ArrowRight, Bookmark, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
 import { SECTION_ART } from '../lib/editorialPhotos'
 import { useCourses } from '../data'
 import { KIND_LABEL, SIDE_LABEL, type Course, type CourseKind, type Side } from '../lib/courses'
@@ -45,7 +46,7 @@ export function OpeningsPage() {
     <div className="work-page library-work opening-library-editorial">
       <EditorialBand stage {...SECTION_ART['/openings']} titleId="opening-library-title" className="opening-library-band">
         <div className="library-title-copy editorial-band-copy">
-          <h1 id="opening-library-title">Дебюты</h1>
+          <MotionTitle id="opening-library-title">Дебюты</MotionTitle>
           <p>Разберите планы обеих сторон, проверьте ответы соперника и соберите свой репертуар.</p>
           <Link className="work-button outline" to="/openings/new">
             <Plus size={18} aria-hidden="true" /> Свой курс или PGN

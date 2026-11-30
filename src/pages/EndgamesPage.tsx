@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
 import { askBot } from '../engine/client'
 import { ENDGAMES, applyEndingMove, beginEnding, endingStore, restoreEnding, type EndingGame } from '../lib/endgames'
 import { playSan } from '../lib/learning'
@@ -24,7 +25,7 @@ export function EndgamesPage() {
       <EditorialBand photo="fallen-king" titleId="endgames-title">
         <div className="editorial-band-copy">
           <span className="eyebrow">Практика до последнего хода</span>
-          <h1 id="endgames-title">Доведите перевес до победы.</h1>
+          <MotionTitle id="endgames-title">Доведите перевес до победы.</MotionTitle>
           <p>Здесь соперник отвечает сам. Начните с готовой позиции и поставьте настоящий мат.</p>
         </div>
       </EditorialBand>

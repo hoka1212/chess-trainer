@@ -2,7 +2,6 @@ import { ArrowDown } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { EditorialPhoto } from './EditorialPhoto'
-import { SectionSelect } from './SectionSelect'
 import { PHOTO_FOCUS, editorialArt } from '../lib/editorialPhotos'
 import { homeSectionId, homeSectionLink } from '../lib/sectionNavigation'
 
@@ -45,12 +44,9 @@ export function CoverMotion({ children, motion }: { children: ReactNode; motion:
         <img className="motion-cover-cutout" src={editorialArt('king-cutout')} alt="" decoding="async" />
       </div>
       {children}
-      <div className="motion-cover-footer">
-        <Link to={homeSectionLink('/learn')} className="motion-cover-scroll">
-          <ArrowDown size={17} aria-hidden="true" /> К разделам
-        </Link>
-        <SectionSelect />
-      </div>
+      <Link to={homeSectionLink('/learn')} className="motion-cover-scroll">
+        <ArrowDown size={17} aria-hidden="true" /> Листать вниз
+      </Link>
     </section>
   )
 }

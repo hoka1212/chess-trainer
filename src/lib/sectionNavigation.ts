@@ -1,4 +1,4 @@
-import { BookOpen, House, LibraryBig, Puzzle, ScanSearch, Swords } from 'lucide-react'
+import { BookOpen, Compass, House, LibraryBig, Puzzle, ScanSearch, Swords } from 'lucide-react'
 
 export const SITE_SECTIONS = [
   { to: '/', label: 'Главная', icon: House, group: [] },
@@ -7,10 +7,12 @@ export const SITE_SECTIONS = [
   { to: '/practice', label: 'Практика', icon: Puzzle, group: ['/endgames', '/coordinates'] },
   { to: '/play', label: 'Играть', icon: Swords, group: [] },
   { to: '/review', label: 'Разбор', icon: ScanSearch, group: [] },
+  { to: '/tools', label: 'Дополнительно', icon: Compass, group: ['/settings'] },
 ] as const
 
 export function sectionIndex(pathname: string) {
-  return SITE_SECTIONS.findIndex(({ to }) => to === pathname)
+  return SITE_SECTIONS.findIndex(({ to, group }) => pathname === to ||
+    [to, ...group].some((path) => path !== '/' && (pathname === path || pathname.startsWith(`${path}/`))))
 }
 
 export function sectionLanding(pathname: string) {

@@ -1,6 +1,9 @@
 import { Link } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
+import { SECTION_ART } from '../lib/editorialPhotos'
+
 export function ToolsPage() {
   const tools = [
     {
@@ -16,12 +19,6 @@ export function ToolsPage() {
       text: 'Короткая разминка для чтения ходов и ориентации за оба цвета.',
     },
     {
-      to: '/openings',
-      icon: 'book',
-      title: 'Библиотека дебютов',
-      text: '42 курса, свой репертуар и импорт PGN. Дополнение к основному маршруту.',
-    },
-    {
       to: '/settings',
       icon: 'compass',
       title: 'Настройки и сохранения',
@@ -30,10 +27,10 @@ export function ToolsPage() {
   ]
   return (
     <div className="studio-page">
-      <EditorialBand photo="feline-checkmate" titleId="tools-title">
+      <EditorialBand {...SECTION_ART['/tools']} titleId="tools-title">
         <div className="editorial-band-copy">
           <span className="eyebrow">Всё под рукой</span>
-          <h1 id="tools-title">Библиотека и инструменты</h1>
+          <MotionTitle id="tools-title">Дополнительно</MotionTitle>
           <p>Дополнительная практика и привычные возможности тренажёра.</p>
         </div>
       </EditorialBand>

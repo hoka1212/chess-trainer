@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, Layers3 } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
 import { STRATEGY } from '../data/strategy'
 import { strategyStore } from '../lib/personalPractice'
 import { useStore } from '../lib/storage'
@@ -61,7 +62,7 @@ export function StrategyPage() {
       </Link>
       <EditorialBand photo="match-analysis" titleId="strategy-page-title">
         <div className="editorial-band-copy">
-          <h1 id="strategy-page-title">Стратегия и расчёт</h1>
+          <MotionTitle id="strategy-page-title">Стратегия и расчёт</MotionTitle>
           <p>Поймите пешечную структуру, выберите план и проверьте его на доске.</p>
         </div>
       </EditorialBand>

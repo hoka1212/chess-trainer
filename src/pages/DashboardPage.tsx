@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CoverMotion } from '../components/CoverMotion'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle, TitleLetters } from '../components/MotionTitle'
 import { useCourses } from '../data'
 import { LESSONS } from '../data/academy'
 import { SECTION_ART } from '../lib/editorialPhotos'
@@ -32,7 +33,7 @@ function HomeChapter({ path, title, description, action, children, extra }: {
     <section className="home-chapter" id={id} aria-labelledby={`${id}-title`} tabIndex={-1}>
       <EditorialBand {...SECTION_ART[path]} className="home-chapter-band" replayOnScroll>
         <div className="editorial-band-copy">
-          <h2 id={`${id}-title`}>{title}</h2>
+          <MotionTitle as="h2" id={`${id}-title`}>{title}</MotionTitle>
           <p>{description}</p>
           <div className="home-chapter-actions">
             <Link className="work-button outline" to={sectionLanding(path)}>{action}<ArrowRight size={17} aria-hidden="true" /></Link>
@@ -64,7 +65,9 @@ export function DashboardPage() {
       <CoverMotion motion={settings.animations}>
         <div className="editorial-cover-copy">
           <p className="work-kicker">Шахматный тренажёр</p>
-          <h1 id="cover-title">Найдите свой <em>план игры.</em></h1>
+          <h1 id="cover-title" className="motion-title" aria-label="Найдите свой план игры.">
+            <TitleLetters>Найдите свой</TitleLetters>{' '}<em><TitleLetters>план игры.</TitleLetters></em>
+          </h1>
           <p className="editorial-cover-lead">
             Понимайте, зачем нужен каждый ход. Изучайте дебюты, решайте позиции на доске и разбирайте свои партии.
           </p>
@@ -94,7 +97,7 @@ export function DashboardPage() {
         description="Начните с первого хода, разберите ответы соперника и соберите свой репертуар за обе стороны."
         action="Открыть дебюты">
         <section className="editorial-section editorial-openings" aria-labelledby="opening-title">
-          <header className="editorial-section-head"><h2 id="opening-title">С чего начать в дебюте</h2></header>
+          <header className="editorial-section-head"><MotionTitle as="h2" id="opening-title">С чего начать в дебюте</MotionTitle></header>
           <div className="editorial-opening-list">
             {FEATURED.map(({ id, icon: Icon, idea }) => {
               const course = courses.find((item) => item.id === id)
@@ -112,7 +115,7 @@ export function DashboardPage() {
         </section>
         <EditorialBand photo="quiet-night" className="editorial-plate" titleId="strategy-title">
           <div className="editorial-plate-copy">
-            <h2 id="strategy-title">Что делать после дебюта?</h2>
+            <MotionTitle as="h2" id="strategy-title">Что делать после дебюта?</MotionTitle>
             <p>Разберите пешечную структуру и найдите, где у ваших фигур есть работа.</p>
             <Link className="work-button outline" to="/strategy">
               <BookOpen size={17} aria-hidden="true" /> К урокам стратегии <ArrowRight size={17} aria-hidden="true" />
@@ -125,7 +128,7 @@ export function DashboardPage() {
         description="Решайте позиции, повторяйте сложные задачи и доводите выигранные окончания до победы."
         action="Открыть практику">
         <section className="editorial-section editorial-study" aria-labelledby="study-title">
-          <header className="editorial-section-head"><h2 id="study-title">За доску</h2></header>
+          <header className="editorial-section-head"><MotionTitle as="h2" id="study-title">За доску</MotionTitle></header>
           <div className="editorial-study-links">
             <Link to={due ? '/practice?mode=review' : '/practice?mode=diagnostic'}>
               <Target size={22} aria-hidden="true" />
@@ -159,6 +162,10 @@ export function DashboardPage() {
       <HomeChapter path="/review" title="Разбор"
         description="Откройте свою партию, найдите ключевой момент и попробуйте другое продолжение."
         action="Разобрать партию"
+      />
+      <HomeChapter path="/tools" title="Дополнительно"
+        description="Потренируйте координаты доски, доиграйте окончания или настройте тренажёр."
+        action="Открыть инструменты"
       />
     </div>
   )

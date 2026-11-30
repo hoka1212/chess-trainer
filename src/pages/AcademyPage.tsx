@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { CHAPTERS, LESSONS, type Lesson } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
 import { SECTION_ART } from '../lib/editorialPhotos'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { learningStore, lessonState, nextLesson, recordAnswer, type Answer } from '../lib/learning'
@@ -20,7 +21,7 @@ export function AcademyPage() {
       <EditorialBand {...SECTION_ART['/learn']} titleId="learning-title" stage>
         <header className="curriculum-heading">
           <div>
-            <h1 id="learning-title">Учебный маршрут</h1>
+            <MotionTitle id="learning-title">Учебный маршрут</MotionTitle>
             <p>Шесть глав о том, как видеть угрозы, выбирать план и доводить позицию до победы.</p>
           </div>
           <div className="curriculum-meter">
