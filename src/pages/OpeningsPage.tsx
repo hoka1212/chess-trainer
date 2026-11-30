@@ -2,6 +2,7 @@ import { ArrowRight, Bookmark, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { SECTION_ART } from '../lib/editorialPhotos'
 import { useCourses } from '../data'
 import { KIND_LABEL, SIDE_LABEL, type Course, type CourseKind, type Side } from '../lib/courses'
 import { openingStudioStore } from '../lib/openingStudio'
@@ -42,7 +43,7 @@ export function OpeningsPage() {
   const main = filtered.filter((course) => !starters.some((starter) => starter.id === course.id))
   return (
     <div className="work-page library-work opening-library-editorial">
-      <EditorialBand stage photo="handshake" titleId="opening-library-title" className="opening-library-band">
+      <EditorialBand stage {...SECTION_ART['/openings']} titleId="opening-library-title" className="opening-library-band">
         <div className="library-title-copy editorial-band-copy">
           <h1 id="opening-library-title">Дебюты</h1>
           <p>Разберите планы обеих сторон, проверьте ответы соперника и соберите свой репертуар.</p>

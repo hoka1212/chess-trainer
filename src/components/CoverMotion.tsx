@@ -1,8 +1,10 @@
 import { ArrowDown } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
+import { Link } from 'react-router'
 import { EditorialPhoto } from './EditorialPhoto'
-import { SectionPager } from './SectionPager'
+import { SectionSelect } from './SectionSelect'
 import { PHOTO_FOCUS, editorialArt } from '../lib/editorialPhotos'
+import { homeSectionId, homeSectionLink } from '../lib/sectionNavigation'
 
 const TILES = [
   { x: -171, y: -90, angle: -112, crop: '94% 38%' },
@@ -15,15 +17,8 @@ const TILES = [
 
 export function CoverMotion({ children, motion }: { children: ReactNode; motion: boolean }) {
   const [position, mobile] = PHOTO_FOCUS.match!
-  const moveToStudy = () => {
-    const target = document.getElementById('study-title')
-    const animate = motion && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    target?.focus({ preventScroll: true })
-    target?.scrollIntoView({ behavior: animate ? 'smooth' : 'instant', block: 'start' })
-  }
-
   return (
-    <section className="motion-cover full-bleed" aria-labelledby="cover-title">
+    <section className="motion-cover full-bleed" id={homeSectionId('/')} aria-labelledby="cover-title">
       <div
         className="motion-cover-scene"
         aria-hidden="true"
@@ -51,10 +46,10 @@ export function CoverMotion({ children, motion }: { children: ReactNode; motion:
       </div>
       {children}
       <div className="motion-cover-footer">
-        <button type="button" className="motion-cover-scroll" onClick={moveToStudy}>
-          <ArrowDown size={17} aria-hidden="true" /> За доску
-        </button>
-        <SectionPager />
+        <Link to={homeSectionLink('/learn')} className="motion-cover-scroll">
+          <ArrowDown size={17} aria-hidden="true" /> К разделам
+        </Link>
+        <SectionSelect />
       </div>
     </section>
   )

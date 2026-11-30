@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { SECTION_ART } from '../lib/editorialPhotos'
 import { CHAPTERS, LESSONS, type Skill } from '../data/academy'
 import { askBot } from '../engine/client'
 import { replay } from '../lib/botGame'
@@ -93,7 +94,7 @@ export function ReviewPage() {
   }
   return (
     <div className="studio-page">
-      <EditorialBand stage photo="grandmasters" titleId="review-title">
+      <EditorialBand stage {...SECTION_ART['/review']} titleId="review-title">
         <div className="editorial-band-copy">
           <h1 id="review-title">Разбор партии</h1>
           <p>{fromBot ? 'Запись партии с ботом уже загружена. Найдите моменты, которые стоит переиграть.' : 'Загрузите запись партии и разберите до трёх моментов. Все вычисления происходят в вашем браузере.'}</p>

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { CHAPTERS, type Skill } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { SECTION_ART } from '../lib/editorialPhotos'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { diagnosticDrill, dueOpeningTactics, learningStore, practiceDrill, practiceSet, recordAnswer, type Answer } from '../lib/learning'
 import { loadOpeningTactics, type OpeningPuzzle } from '../lib/openingTactics'
@@ -72,7 +73,7 @@ function PracticeSession({ mode, skill }: { mode: string; skill: string }) {
   return (
     <div className="studio-page curriculum-session practice-editorial">
       {actualMode === 'mixed' && !actualSkill && !challenge && !finished ? (
-        <EditorialBand photo="fischer-after-play" titleId="practice-title" stage className="section-stage--compact">{heading}</EditorialBand>
+        <EditorialBand {...SECTION_ART['/practice']} titleId="practice-title" stage className="section-stage--compact">{heading}</EditorialBand>
       ) : heading}
       <nav className="practice-modes" aria-label="Виды практики">
         {practiceModes.map(({ id, title, path }) => (

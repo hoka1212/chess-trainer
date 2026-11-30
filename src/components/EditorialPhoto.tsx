@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { EDITORIAL_PHOTOS, PHOTO_FOCUS, editorialArt, type EditorialCutout, type EditorialPhotoName } from '../lib/editorialPhotos'
-import { SectionPager } from './SectionPager'
+import { SectionSelect } from './SectionSelect'
 
 export function EditorialPhoto({ photo, className, eager, priority, alt = '' }: {
   photo: EditorialPhotoName
@@ -24,11 +24,11 @@ export function EditorialPhoto({ photo, className, eager, priority, alt = '' }: 
   )
 }
 
-export function EditorialBackdrop({ photo, cutout, eager, reveal = false }: {
+export function EditorialBackdrop({ photo, cutout, eager, reveal }: {
   photo: EditorialPhotoName
   cutout?: EditorialCutout
   eager?: boolean
-  reveal?: boolean
+  reveal?: 'once' | 'repeat'
 }) {
   const artwork = useRef<HTMLDivElement>(null)
   const [position, mobile] = PHOTO_FOCUS[photo] ?? ['center', 'center']
@@ -36,10 +36,11 @@ export function EditorialBackdrop({ photo, cutout, eager, reveal = false }: {
     const element = artwork.current
     if (!element || !reveal || !('IntersectionObserver' in window)) return
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      element.dataset.revealed = 'true'
-      observer.disconnect()
-    }, { threshold: 0.18 })
+      if (entry.intersectionRatio >= 0.18) {
+        element.dataset.revealed = 'true'
+        if (reveal === 'once') observer.disconnect()
+      } else if (!entry.isIntersecting) delete element.dataset.revealed
+    }, { threshold: [0, 0.18] })
     observer.observe(element)
     return () => observer.disconnect()
   }, [reveal])
@@ -52,19 +53,20 @@ export function EditorialBackdrop({ photo, cutout, eager, reveal = false }: {
   )
 }
 
-export function EditorialBand({ titleId, children, photo, cutout, stage = false, className = '' }: {
+export function EditorialBand({ titleId, children, photo, cutout, stage = false, replayOnScroll = false, className = '' }: {
   titleId?: string
   children: ReactNode
   photo?: EditorialPhotoName
   cutout?: EditorialCutout
   stage?: boolean
+  replayOnScroll?: boolean
   className?: string
 }) {
   return (
     <section aria-labelledby={titleId} className={`editorial-band full-bleed ${stage ? 'section-stage' : 'editorial-feature'} ${photo ? 'editorial-band--photo' : ''} ${className}`}>
-      {photo && <EditorialBackdrop photo={photo} cutout={cutout} eager={stage} reveal={!stage} />}
+      {photo && <EditorialBackdrop photo={photo} cutout={cutout} eager={stage} reveal={stage ? undefined : replayOnScroll ? 'repeat' : 'once'} />}
       <div className="editorial-band-inner">{children}</div>
-      {stage && <div className="editorial-band-navigation"><SectionPager /></div>}
+      {stage && <div className="editorial-band-navigation"><SectionSelect /></div>}
     </section>
   )
 }

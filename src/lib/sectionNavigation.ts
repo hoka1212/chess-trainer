@@ -16,3 +16,16 @@ export function sectionIndex(pathname: string) {
 export function sectionLanding(pathname: string) {
   return pathname === '/play' ? '/play?view=setup' : pathname
 }
+
+export function homeSectionId(pathname: string) {
+  return `chessboard-${pathname.slice(1) || 'home'}`
+}
+
+export function homeSectionLink(pathname: string) {
+  return pathname === '/' ? '/' : `/?section=${pathname.slice(1)}`
+}
+
+export function homeSectionPath(search: string) {
+  const section = new URLSearchParams(search).get('section')
+  return SITE_SECTIONS.find(({ to }) => to.slice(1) === section)?.to ?? '/'
+}

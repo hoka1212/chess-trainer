@@ -26,6 +26,14 @@ export type EditorialPhotoName = keyof typeof EDITORIAL_PHOTOS
 export type EditorialCutout = 'king-cutout' | 'portrait-cutout'
 export const editorialArt = (name: EditorialPhotoName | EditorialCutout) => `${import.meta.env.BASE_URL}editorial/motion/${name}.webp`
 
+export const SECTION_ART = {
+  '/learn': { photo: 'library' },
+  '/openings': { photo: 'handshake' },
+  '/practice': { photo: 'fischer-after-play' },
+  '/play': { photo: 'study-pieces', cutout: 'portrait-cutout' },
+  '/review': { photo: 'grandmasters' },
+} as const satisfies Record<string, { photo: EditorialPhotoName; cutout?: EditorialCutout }>
+
 // Put the subject in the visible right-hand area of each composition, including narrow crops.
 export const PHOTO_FOCUS: Partial<Record<EditorialPhotoName, [desktop: string, mobile: string]>> = {
   match: ['62% 42%', '72% 38%'],

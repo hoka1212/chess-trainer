@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { CHAPTERS, LESSONS, type Lesson } from '../data/academy'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { SECTION_ART } from '../lib/editorialPhotos'
 import { PuzzleRunner } from '../components/PuzzleRunner'
 import { learningStore, lessonState, nextLesson, recordAnswer, type Answer } from '../lib/learning'
 import { useStore } from '../lib/storage'
@@ -16,7 +17,7 @@ export function AcademyPage() {
   const finished = complete === LESSONS.length
   return (
     <div className="studio-page curriculum-page">
-      <EditorialBand photo="library" titleId="learning-title" stage>
+      <EditorialBand {...SECTION_ART['/learn']} titleId="learning-title" stage>
         <header className="curriculum-heading">
           <div>
             <h1 id="learning-title">Учебный маршрут</h1>

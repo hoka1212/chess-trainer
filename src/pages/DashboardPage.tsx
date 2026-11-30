@@ -1,13 +1,15 @@
-import { ArrowRight, BookOpen, GitBranch, Play, ScanSearch, Shield, Swords, Target } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, BookOpen, Flag, GitBranch, ScanSearch, Shield, Swords, Target } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CoverMotion } from '../components/CoverMotion'
 import { EditorialBand } from '../components/EditorialPhoto'
 import { useCourses } from '../data'
 import { LESSONS } from '../data/academy'
+import { SECTION_ART } from '../lib/editorialPhotos'
 import { dueDrills, dueOpeningTactics, learningStore, lessonState, nextLesson } from '../lib/learning'
 import { dueOpeningReviews, openingStudioStore } from '../lib/openingStudio'
 import { personalStore } from '../lib/personalPractice'
+import { homeSectionId, homeSectionLink, sectionLanding } from '../lib/sectionNavigation'
 import { useStore } from '../lib/storage'
 import { settingsStore } from '../store'
 
@@ -16,6 +18,32 @@ const FEATURED = [
   { id: 'london', icon: GitBranch, idea: 'Соберите знакомую расстановку и ответьте на давление по центру.' },
   { id: 'kings-indian', icon: Shield, idea: 'Подготовьте контратаку, когда соперник занял центр.' },
 ] as const
+
+function HomeChapter({ path, title, description, action, children, extra }: {
+  path: keyof typeof SECTION_ART
+  title: string
+  description: string
+  action: string
+  children?: ReactNode
+  extra?: ReactNode
+}) {
+  const id = homeSectionId(path)
+  return (
+    <section className="home-chapter" id={id} aria-labelledby={`${id}-title`} tabIndex={-1}>
+      <EditorialBand {...SECTION_ART[path]} className="home-chapter-band" replayOnScroll>
+        <div className="editorial-band-copy">
+          <h2 id={`${id}-title`}>{title}</h2>
+          <p>{description}</p>
+          <div className="home-chapter-actions">
+            <Link className="work-button outline" to={sectionLanding(path)}>{action}<ArrowRight size={17} aria-hidden="true" /></Link>
+            {extra}
+          </div>
+        </div>
+      </EditorialBand>
+      {children}
+    </section>
+  )
+}
 
 export function DashboardPage() {
   const data = useStore(learningStore)
@@ -44,7 +72,7 @@ export function DashboardPage() {
             <Link className="work-button" to={next ? `/learn/${next.id}` : '/practice'}>
               {!next ? 'Практика по всем темам' : data.diagnostic?.focus ? `К уроку «${next.title}»` : completed ? 'Продолжить обучение' : 'Начать обучение'} <ArrowRight size={18} />
             </Link>
-            <Link className="work-link editorial-cover-link" to="/openings">
+            <Link className="work-link editorial-cover-link" to={homeSectionLink('/openings')}>
               Смотреть дебюты
             </Link>
           </div>
@@ -56,73 +84,82 @@ export function DashboardPage() {
         </div>
       </CoverMotion>
 
-      <section className="editorial-section editorial-study" aria-labelledby="study-title">
-        <header className="editorial-section-head">
-          <h2 id="study-title" tabIndex={-1}>За доску</h2>
-          <Link className="work-link" to="/learn">
-            {completed ? `${completed} из ${LESSONS.length} уроков` : 'Содержание курса'} <ArrowRight size={16} />
-          </Link>
-        </header>
-        <div className="editorial-study-links">
-          <Link to={due ? '/practice?mode=review' : '/practice?mode=diagnostic'}>
-            <Target size={22} aria-hidden="true" />
-            <div>
-              <h3>{due ? 'Повторить задачи' : 'Решить задачи'}</h3>
-              <p>{due ? `Позиций к повторению: ${due}.` : 'Тактика, защита короля и расчёт ходов.'}</p>
-            </div>
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-          <Link to="/play">
-            <Play size={22} aria-hidden="true" />
-            <div>
-              <h3>Сыграть партию</h3>
-              <p>Выберите соперника по уровню.</p>
-            </div>
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-          <Link to={personalDue ? '/practice/mine' : '/review'}>
-            <ScanSearch size={22} aria-hidden="true" />
-            <div>
-              <h3>{personalDue ? 'Вернуться к своим позициям' : 'Разобрать свою партию'}</h3>
-              <p>{personalDue ? `Позиций к повторению: ${personalDue}.` : 'Найдите ошибку и сыграйте этот момент заново.'}</p>
-            </div>
-            <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+      <HomeChapter path="/learn" title="Уроки"
+        description="Учебный маршрут от безопасности фигур и тактики до стратегии и эндшпиля. Каждая идея проверяется на доске."
+        action="Открыть учебный маршрут"
+        extra={next && <Link className="work-link" to={`/learn/${next.id}`}>К уроку «{next.title}»</Link>}
+      />
 
-      <section className="editorial-section editorial-openings" aria-labelledby="opening-title">
-        <header className="editorial-section-head">
-          <h2 id="opening-title">С чего начать в дебюте</h2>
-          <Link className="work-link" to="/openings">
-            Вся библиотека <ArrowRight size={16} />
-          </Link>
-        </header>
-        <div className="editorial-opening-list">
-          {FEATURED.map(({ id, icon: Icon, idea }) => {
-            const course = courses.find((item) => item.id === id)
-            if (!course) return null
-            return (
-              <Link key={id} to={`/openings/${id}`}>
-                <span className="editorial-opening-side"><Icon size={16} aria-hidden="true" />{course.side === 'white' ? 'За белых' : 'За чёрных'}</span>
-                <h3>{course.name}</h3>
-                <p>{idea}</p>
-                <ArrowRight size={18} aria-hidden="true" />
-              </Link>
-            )
-          })}
-        </div>
-      </section>
+      <HomeChapter path="/openings" title="Дебюты"
+        description="Начните с первого хода, разберите ответы соперника и соберите свой репертуар за обе стороны."
+        action="Открыть дебюты">
+        <section className="editorial-section editorial-openings" aria-labelledby="opening-title">
+          <header className="editorial-section-head"><h2 id="opening-title">С чего начать в дебюте</h2></header>
+          <div className="editorial-opening-list">
+            {FEATURED.map(({ id, icon: Icon, idea }) => {
+              const course = courses.find((item) => item.id === id)
+              if (!course) return null
+              return (
+                <Link key={id} to={`/openings/${id}`}>
+                  <span className="editorial-opening-side"><Icon size={16} aria-hidden="true" />{course.side === 'white' ? 'За белых' : 'За чёрных'}</span>
+                  <h3>{course.name}</h3>
+                  <p>{idea}</p>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+        <EditorialBand photo="quiet-night" className="editorial-plate" titleId="strategy-title">
+          <div className="editorial-plate-copy">
+            <h2 id="strategy-title">Что делать после дебюта?</h2>
+            <p>Разберите пешечную структуру и найдите, где у ваших фигур есть работа.</p>
+            <Link className="work-button outline" to="/strategy">
+              <BookOpen size={17} aria-hidden="true" /> К урокам стратегии <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+        </EditorialBand>
+      </HomeChapter>
 
-      <EditorialBand photo="quiet-night" className="editorial-plate" titleId="strategy-title">
-        <div className="editorial-plate-copy">
-          <h2 id="strategy-title">Что делать после дебюта?</h2>
-          <p>Разберите пешечную структуру и найдите, где у ваших фигур есть работа.</p>
-          <Link className="work-button outline" to="/strategy">
-            <BookOpen size={17} /> К урокам стратегии <ArrowRight size={17} />
-          </Link>
-        </div>
-      </EditorialBand>
+      <HomeChapter path="/practice" title="Практика"
+        description="Решайте позиции, повторяйте сложные задачи и доводите выигранные окончания до победы."
+        action="Открыть практику">
+        <section className="editorial-section editorial-study" aria-labelledby="study-title">
+          <header className="editorial-section-head"><h2 id="study-title">За доску</h2></header>
+          <div className="editorial-study-links">
+            <Link to={due ? '/practice?mode=review' : '/practice?mode=diagnostic'}>
+              <Target size={22} aria-hidden="true" />
+              <div>
+                <h3>{due ? 'Повторить задачи' : 'Проверить основы'}</h3>
+                <p>{due ? `Позиций к повторению: ${due}.` : 'Узнайте, какой теме стоит уделить внимание.'}</p>
+              </div>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link to="/endgames">
+              <Flag size={22} aria-hidden="true" />
+              <div><h3>Доиграть окончание</h3><p>Реализуйте перевес против бота с готовой позиции.</p></div>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+            <Link to="/practice/mine">
+              <ScanSearch size={22} aria-hidden="true" />
+              <div>
+                <h3>Позиции из своих партий</h3>
+                <p>{personalDue ? `Позиций к повторению: ${personalDue}.` : 'Вернитесь к сохранённым моментам разбора.'}</p>
+              </div>
+              <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      </HomeChapter>
+
+      <HomeChapter path="/play" title="Играть"
+        description="Выберите силу бота и проверьте, как ваш дебютный план работает в партии."
+        action="Сыграть партию"
+      />
+      <HomeChapter path="/review" title="Разбор"
+        description="Откройте свою партию, найдите ключевой момент и попробуйте другое продолжение."
+        action="Разобрать партию"
+      />
     </div>
   )
 }

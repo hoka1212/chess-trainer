@@ -3,6 +3,7 @@ import type { Arrow } from 'react-chessboard'
 import { useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
 import { EditorialBand } from '../components/EditorialPhoto'
+import { SECTION_ART } from '../lib/editorialPhotos'
 import { GameHistoryBar, GameSoundButton } from '../components/GameControls'
 import { FlagIcon, FlipIcon, LightbulbIcon, PlayIcon, RotateIcon, SettingsIcon, UndoIcon } from '../components/icons'
 import { MoveList, MoveMarkLegend, type MoveMark } from '../components/MoveList'
@@ -150,7 +151,7 @@ function PlaySetup({ canReturn, onClose }: { canReturn: boolean; onClose: () => 
 
   return (
     <div className="mx-auto max-w-3xl">
-      <EditorialBand stage photo="study-pieces" cutout="portrait-cutout" titleId="play-title">
+      <EditorialBand stage {...SECTION_ART['/play']} titleId="play-title">
         <div className="editorial-band-copy">
           <h1 id="play-title">Игра с ботом</h1>
           <p>Применяйте дебюты в партии: бот отвечает по теории курса, иногда сворачивает с неё, а дальше играет сам.</p>
