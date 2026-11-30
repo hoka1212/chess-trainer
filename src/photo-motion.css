@@ -92,9 +92,6 @@
 }
 
 .motion-cover-graphic { --ring-size: clamp(250px, 36vw, 580px); color: #e8e5d3; }
-.motion-cover-graphic ~ .motion-cover-cutout {
-  animation: chess-cutout-arrive 1.28s 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
 .motion-cover-scene:has(.motion-cover-graphic) .motion-cover-photo {
   animation: chess-photo-aperture 1.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -138,16 +135,32 @@
   animation: chess-photo-tile 1.38s calc(180ms + var(--tile-delay)) cubic-bezier(0.2, 0.83, 0.3, 1) both;
 }
 
-.motion-cover-cutout {
+.cover-cutout {
   position: absolute;
+  z-index: 1;
+}
+.cover-cutout-entrance,
+.cover-cutout img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cover-cutout-entrance { transform-origin: bottom center; }
+.cover-cutout img {
+  object-fit: contain;
+  object-position: bottom center;
+  filter: grayscale(1) sepia(0.14) hue-rotate(62deg) drop-shadow(0 7px 18px #14291d80);
+  transform-origin: 50% 78%;
+}
+.motion-cover-cutout {
   inset-inline-end: clamp(16px, 5vw, 110px);
   inset-block-end: 74px;
-  width: clamp(112px, 21vw, 342px);
-  height: min(49svh, 458px);
-  object-fit: contain;
-  object-position: right bottom;
+  height: min(49svh, 458px, 47vw);
+  aspect-ratio: 368 / 820;
+}
+.motion-cover-cutout img {
   filter: drop-shadow(0 13px 24px #14291da6);
-  transform-origin: center bottom;
 }
 #study-title { scroll-margin-top: 80px; }
 
@@ -280,6 +293,9 @@
 .editorial-band--photo :is(p, .curriculum-heading p) { color: #e8e6d9; }
 .editorial-band--photo :focus-visible { outline-color: #f3ede0; }
 .editorial-band-inner { width: min(calc(100% - 2 * var(--editorial-gutter)), 1210px); margin-inline: auto; min-width: 0; }
+.editorial-band[data-subject] > .editorial-band-inner { position: relative; z-index: 2; pointer-events: none; }
+.editorial-band[data-subject] > .editorial-band-inner > :not(.curriculum-heading),
+.editorial-band[data-subject] .curriculum-heading > * { pointer-events: auto; }
 .editorial-band-inner .curriculum-heading, .editorial-band-inner .studio-heading { margin-bottom: 0; }
 .editorial-band-copy,
 .editorial-band-inner .studio-heading > div { max-width: min(59%, 585px); }
@@ -360,54 +376,45 @@
   z-index: 0;
   background: linear-gradient(90deg, var(--editorial-forest) 30%, #20382ac2 44%, transparent 78%), linear-gradient(0deg, #16312599, transparent 47%);
 }
-.chess-photo-backdrop-cutout {
-  position: absolute;
-  z-index: 1;
+.editorial-band > .cover-cutout {
   inset: auto clamp(22px, 9vw, 148px) 15px auto;
   width: clamp(75px, 16vw, 210px);
   height: 85%;
-  object-fit: contain;
-  object-position: bottom center;
-  filter: grayscale(1) sepia(0.14) hue-rotate(62deg) drop-shadow(0 7px 18px #14291d80);
-  transform-origin: bottom center;
 }
-.editorial-floating-cutout {
-  position: absolute;
-  z-index: 1;
+.editorial-band[data-subject='king-cutout'] > .cover-cutout {
   inset-inline-end: clamp(32px, 5.8vw, 88px);
   inset-block-end: clamp(14px, 2.4vw, 33px);
   height: min(69%, 220px);
-  aspect-ratio: 368 / 821;
+  width: auto;
+  aspect-ratio: 368 / 820;
 }
-.home-chapter-band .editorial-floating-cutout { height: min(49%, 315px); }
-.editorial-floating-cutout img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: grayscale(1) sepia(0.12) drop-shadow(0 7px 15px #14291d80);
-  pointer-events: none;
-  transform-origin: 50% 78%;
-}
-.chess-photo-backdrop[data-subject='knight-cutout'] .chess-photo-backdrop-cutout {
+.home-chapter-band[data-subject='king-cutout'] > .cover-cutout { height: min(49%, 315px); }
+.editorial-band[data-subject='knight-cutout'] > .cover-cutout {
   inset-inline-end: clamp(27px, 10vw, 174px);
   width: clamp(88px, 19vw, 230px);
   height: 72%;
 }
-.chess-photo-backdrop[data-subject='rook-cutout'] .chess-photo-backdrop-cutout {
+.editorial-band[data-subject='rook-cutout'] > .cover-cutout {
   inset-inline-end: clamp(29px, 7vw, 120px);
   width: clamp(75px, 15vw, 184px);
   height: 61%;
 }
-.chess-photo-backdrop[data-subject='portrait-cutout'] .chess-photo-backdrop-cutout {
+.editorial-band[data-subject='bishop-cutout'] > .cover-cutout {
+  inset-inline-end: clamp(28px, 6vw, 112px);
+  width: auto;
+  height: min(60%, 255px);
+  aspect-ratio: 433 / 650;
+}
+.editorial-band[data-subject='portrait-cutout'] > .cover-cutout {
   inset: 10px 11% 0 auto;
   width: min(38%, 510px);
   height: 100%;
-  object-position: bottom center;
+}
+.editorial-band[data-subject='portrait-cutout'] .cover-cutout img {
   mask-image: linear-gradient(#000 74%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent);
   mask-composite: intersect;
 }
-.chess-photo-backdrop[data-subject='portrait-cutout'] .chess-photo-backdrop-image { --backdrop-opacity: 0.57; }
+.editorial-band[data-subject='portrait-cutout'] .chess-photo-backdrop-image { --backdrop-opacity: 0.57; }
 
 @media (prefers-reduced-motion: no-preference) {
   :where(.site-shell, .section-dots)[data-interface-motion='true']
@@ -427,13 +434,16 @@
   .site-shell[data-interface-motion='true'] .editorial-feature .chess-photo-backdrop[data-revealed='true'] .chess-photo-backdrop-image {
     animation: chess-band-reveal 1.08s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .site-shell[data-interface-motion='true'] .editorial-feature .chess-photo-backdrop[data-revealed='true'] .chess-photo-backdrop-cutout {
+  .site-shell[data-interface-motion='true'] .motion-cover .cover-cutout-entrance {
+    animation: chess-cutout-arrive 1.28s 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .site-shell[data-interface-motion='true'] .editorial-feature:has(> .chess-photo-backdrop[data-revealed='true']) .cover-cutout-entrance {
     animation: chess-cutout-arrive 1.18s 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .site-shell[data-interface-motion='true'] .home-chapter-band .chess-photo-backdrop[data-revealed='true'] .chess-photo-backdrop-image {
     animation: chess-chapter-reveal 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
-  .site-shell[data-interface-motion='true'] .section-stage .chess-photo-backdrop-cutout {
+  .site-shell[data-interface-motion='true'] .section-stage .cover-cutout-entrance {
     animation: chess-cutout-arrive 1.18s 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   @supports (view-transition-name: section-art) {
@@ -460,8 +470,8 @@
     translate: 0 -0.065em;
     transition: translate 150ms cubic-bezier(0.2, 0.75, 0.32, 1);
   }
-  .site-shell[data-interface-motion='true'] .editorial-floating-cutout img { transition: translate 220ms ease-out; }
-  .site-shell[data-interface-motion='true'] .editorial-floating-cutout:hover img {
+  .site-shell[data-interface-motion='true'] .cover-cutout img { transition: translate 220ms ease-out; }
+  .site-shell[data-interface-motion='true'] .cover-cutout:hover img {
     translate: 0 -9px;
     animation: chess-cutout-sway 700ms ease-in-out;
   }
@@ -501,6 +511,12 @@
     grid-auto-rows: 27px;
   }
 }
+@media (min-width: 651px) {
+  .section-stage[data-subject='rook-cutout'] > .cover-cutout {
+    inset-inline-end: calc(max(var(--editorial-gutter), (100% - 1210px) / 2) + clamp(200px, 17.5vw, 225px));
+    width: clamp(64px, 10.5vw, 155px);
+  }
+}
 @media (max-width: 650px) {
   .motion-cover { --ring-x: 58%; --ring-y: 35%; align-items: end; padding-block: max(96px, 23svh) 87px; }
   .editorial-cover-copy { max-width: 100%; }
@@ -509,7 +525,7 @@
   .motion-cover .work-toolbar { margin-top: 16px; }
   .motion-cover-photo { object-position: var(--cover-photo-mobile); }
   .motion-cover-ink { background: linear-gradient(0deg, #162b20fa 6%, #182e23f2 22%, #182e23ab 55%, #1c302620 78%, #182e2396 100%); }
-  .motion-cover-cutout { inset: 81px auto auto clamp(14px, 6vw, 36px); width: 105px; height: min(25svh, 183px); object-position: left top; }
+  .motion-cover-cutout { inset: 81px auto auto clamp(14px, 6vw, 36px); height: min(25svh, 183px); }
   .motion-cover-scroll { inset-block-end: 8px; }
   .editorial-band-copy, .editorial-band-inner .studio-heading > div, .section-stage .curriculum-heading > div:first-child { max-width: 73%; }
   .editorial-band .editorial-plate-copy { max-width: 75%; width: auto; }
@@ -520,24 +536,25 @@
   .chess-photo-backdrop-image { width: 78%; object-position: var(--photo-position-mobile); }
   .editorial-band .chess-photo-backdrop-image { width: 59%; }
   .editorial-band .chess-photo-backdrop::after { background: linear-gradient(90deg, var(--editorial-forest) 27%, #20382abe 50%, transparent 91%), linear-gradient(0deg, #163125b0, transparent 44%); }
-  .chess-photo-backdrop-cutout { inset: auto 9px 8px auto; width: 78px; height: 66%; }
-  .chess-photo-backdrop[data-subject='portrait-cutout'] .chess-photo-backdrop-cutout { inset: 2px 0 0 auto; width: 46%; height: 92%; object-position: top right; }
+  .editorial-band > .cover-cutout { inset: auto 9px 8px auto; width: 78px; height: 66%; }
+  .editorial-band[data-subject='portrait-cutout'] > .cover-cutout { inset: 2px 0 0 auto; width: 46%; height: 92%; }
+  .editorial-band[data-subject='portrait-cutout'] .cover-cutout img { object-position: top right; }
   .section-stage { min-height: 203px; padding-block: 20px 14px; }
   .section-stage--compact { min-height: 172px; }
   .section-stage .curriculum-heading { gap: 9px; margin: 0; }
   .section-stage .curriculum-meter { flex: 0 1 auto; width: min(160px, 100%); background: #1c3328c7; padding: 5px 7px; }
   .home-chapter-band { min-height: clamp(315px, 58svh, 510px); }
   :is(#chessboard-tools-title, #tools-title) { font-size: clamp(1.5rem, 7.7vw, 2.75rem); }
-  .editorial-floating-cutout { height: clamp(76px, 28vw, 128px); }
-  .home-chapter-band .editorial-floating-cutout { height: clamp(117px, 35vw, 170px); }
+  .editorial-band[data-subject='king-cutout'] > .cover-cutout { height: clamp(76px, 28vw, 128px); }
+  .home-chapter-band[data-subject='king-cutout'] > .cover-cutout { height: clamp(117px, 35vw, 170px); }
+  .editorial-band[data-subject='bishop-cutout'] > .cover-cutout { height: clamp(95px, 30vw, 138px); }
   .home-chapter-band .editorial-band-copy { max-width: 75%; }
-  .home-chapter-band:has([data-subject='portrait-cutout']) .editorial-band-copy { max-width: 55%; }
+  .home-chapter-band[data-subject='portrait-cutout'] .editorial-band-copy { max-width: 55%; }
   .home-chapter-actions { margin-top: 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .motion-cover-graphic { display: none; }
-  .motion-cover-scene:has(.motion-cover-graphic) .motion-cover-photo,
-  .motion-cover-graphic ~ .motion-cover-cutout { animation: none; }
+  .motion-cover-scene:has(.motion-cover-graphic) .motion-cover-photo { animation: none; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0s !important; }
 }
