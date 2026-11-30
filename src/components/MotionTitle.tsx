@@ -7,7 +7,9 @@ export function TitleLetters({ children }: { children: string }) {
     <span className="motion-title-group" aria-hidden="true" key={wordIndex}>
       {wordIndex > 0 && ' '}
       <span className="motion-title-word">
-        {Array.from(word, (letter, index) => <span key={index} className="motion-title-letter">{letter}</span>)}
+        {Array.from(word, (letter, index) => (
+          <span key={index} className="motion-title-letter"><span>{letter}</span></span>
+        ))}
       </span>
     </span>
   ))

@@ -2,7 +2,6 @@ import { Chess, type Square } from 'chess.js'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import {
   Chessboard,
-  defaultPieces,
   type Arrow,
   type PieceDropHandlerArgs,
   type SquareHandlerArgs,
@@ -10,6 +9,7 @@ import {
 import { BOARD_THEMES, settingsStore } from '../store'
 import { keyboardSquareStyle, notationInk, useBoardKeys } from '../lib/boardKeys'
 import { MaterialBar } from './MaterialBar'
+import { PIECE_RENDERERS } from './chessPieceRenderers'
 import { useStore } from '../lib/storage'
 
 export interface BoardMove {
@@ -73,6 +73,7 @@ export function ChessBoard({
 }: ChessBoardProps) {
   const settings = useStore(settingsStore)
   const theme = BOARD_THEMES[settings.boardTheme]
+  const pieces = PIECE_RENDERERS[settings.pieceSet]
   const chess = useMemo(() => {
     try {
       return new Chess(fen)
@@ -203,6 +204,7 @@ export function ChessBoard({
         options={{
           id,
           position: fen,
+          pieces,
           boardOrientation: orientation,
           allowDragging: interactive && !!onMove,
           canDragPiece: ({ piece }) => interactive && ownPiece(piece.pieceType),
@@ -244,7 +246,7 @@ export function ChessBoard({
             <div className="flex gap-2">
               {(['q', 'r', 'b', 'n'] as const).map((p) => {
                 const key = `${promoColor}${p.toUpperCase()}`
-                const render = defaultPieces[key]
+                const render = pieces[key]
                 return (
                   <button
                     key={p}
@@ -283,9 +285,9 @@ export function ChessBoard({
   const top = bottom === 'w' ? 'b' : 'w'
   return (
     <div className={columnClassName}>
-      <MaterialBar fen={fen} color={top} label={materialLabels?.top} />
+      <MaterialBar fen={fen} color={top} label={materialLabels?.top} pieceSet={settings.pieceSet} />
       {board}
-      <MaterialBar fen={fen} color={bottom} label={materialLabels?.bottom} />
+      <MaterialBar fen={fen} color={bottom} label={materialLabels?.bottom} pieceSet={settings.pieceSet} />
     </div>
   )
 }

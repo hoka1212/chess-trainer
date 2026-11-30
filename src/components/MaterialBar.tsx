@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
-import { defaultPieces } from 'react-chessboard'
 import { materialFromFen, type MaterialPiece, type PieceColor } from '../lib/material'
+import type { PieceSet } from '../lib/settings'
+import { PIECE_RENDERERS } from './chessPieceRenderers'
 
 const PIECE_NAME: Record<MaterialPiece, string> = { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь' }
 // Взятые фигуры рисуем силуэтами: светлые — белые, серые — чёрные (чёрный контур не виден на тёмном фоне).
@@ -10,7 +11,7 @@ const FILL: Record<PieceColor, string> = { w: '#ecebe8', b: '#6b6762' }
  * Полоса над/под доской, как на chess.com: взятые этой стороной фигуры,
  * а у стороны с перевесом — «+N» (разница в очках материала).
  */
-export function MaterialBar({ fen, color, label }: { fen: string; color: PieceColor; label?: string }) {
+export function MaterialBar({ fen, color, label, pieceSet }: { fen: string; color: PieceColor; label?: string; pieceSet: PieceSet }) {
   const material = useMemo(() => materialFromFen(fen), [fen])
   const side = material[color]
   const lead = color === 'w' ? material.balance : -material.balance
@@ -38,7 +39,9 @@ export function MaterialBar({ fen, color, label }: { fen: string; color: PieceCo
           <span key={i} className="flex">
             {g.map((p, j) => (
               <span key={j} className={`size-[18px] shrink-0 ${j > 0 ? '-ml-2.5' : ''}`}>
-                {defaultPieces[`w${p.toUpperCase()}`]?.({ fill: FILL[victim] })}
+                {pieceSet === 'classic'
+                  ? PIECE_RENDERERS.classic[`w${p.toUpperCase()}`]?.({ fill: FILL[victim] })
+                  : PIECE_RENDERERS[pieceSet][`${victim}${p.toUpperCase()}`]?.()}
               </span>
             ))}
           </span>

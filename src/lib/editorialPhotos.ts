@@ -23,13 +23,13 @@ export const EDITORIAL_PHOTOS = {
 } as const
 
 export type EditorialPhotoName = keyof typeof EDITORIAL_PHOTOS
-export type EditorialCutout = 'king-cutout' | 'portrait-cutout'
+export type EditorialCutout = 'king-cutout' | 'knight-cutout' | 'rook-cutout' | 'portrait-cutout'
 export const editorialArt = (name: EditorialPhotoName | EditorialCutout) => `${import.meta.env.BASE_URL}editorial/motion/${name}.webp`
 
 export const SECTION_ART = {
   '/learn': { photo: 'library' },
-  '/openings': { photo: 'handshake' },
-  '/practice': { photo: 'fischer-after-play' },
+  '/openings': { photo: 'handshake', cutout: 'knight-cutout' },
+  '/practice': { photo: 'fischer-after-play', cutout: 'rook-cutout' },
   '/play': { photo: 'study-pieces', cutout: 'portrait-cutout' },
   '/review': { photo: 'grandmasters' },
   '/tools': { photo: 'feline-checkmate' },
@@ -42,7 +42,7 @@ export const PHOTO_FOCUS: Partial<Record<EditorialPhotoName, [desktop: string, m
   'match-analysis': ['31% 28%', '34% 24%'],
   'study-pieces': ['52% 52%', '51% 53%'],
   'light-on-board': ['58% 43%', '58% 43%'],
-  'fischer-after-play': ['48% 66%', '47% 67%'],
+  'fischer-after-play': ['48% 66%', '28% 67%'],
   'chess-room': ['61% 52%', '61% 44%'],
   library: ['51% 16%', '53% 13%'],
   'quiet-night': ['58% 36%', '64% 34%'],

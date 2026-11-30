@@ -10,6 +10,15 @@ describe('Chessboard backup', () => {
     expect(prepareBackup(backup(data))).toHaveLength(ALL_STORES.length)
   })
 
+  it('restores board and piece preferences and accepts backups made before piece sets', () => {
+    const [previous] = prepareBackup(backup({ [settingsStore.key]: { boardTheme: 'green' } }))
+    const [current] = prepareBackup(backup({ [settingsStore.key]: { boardTheme: 'moss', pieceSet: 'celtic' } }))
+
+    expect(previous.value).toMatchObject({ boardTheme: 'green', pieceSet: 'classic' })
+    expect(current.value).toMatchObject({ boardTheme: 'moss', pieceSet: 'celtic' })
+    expect(() => prepareBackup(backup({ [settingsStore.key]: { pieceSet: 'missing' } }))).toThrow('settings')
+  })
+
   it('rejects a bad section before applying any of the backup', () => {
     const current = settingsStore.get()
     expect(() => prepareBackup(backup({

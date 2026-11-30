@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { DownloadIcon, TrashIcon, UploadIcon } from '../components/icons'
+import { BoardAppearance } from '../components/BoardAppearance'
 import { EditorialBackdrop } from '../components/EditorialPhoto'
 import { Button, Card, ConfirmButton, PageHeader, Segmented, Toggle } from '../components/ui'
 import { useStore } from '../lib/storage'
@@ -12,14 +13,12 @@ import { personalStore, strategyStore } from '../lib/personalPractice'
 import {
   activityStore,
   ALL_STORES,
-  BOARD_THEMES,
   botGameStore,
   botStatsStore,
   coordStore,
   progressStore,
   repertoireStore,
   settingsStore,
-  type BoardTheme,
   type Settings,
 } from '../store'
 
@@ -110,36 +109,15 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       <div className="chess-photo-banner chess-photo-banner--compact chess-setup-photo">
         <EditorialBackdrop photo="board-overhead" />
         <PageHeader title="Настройки" />
       </div>
 
       <Card>
-        <h2 className="mb-3 font-semibold">Доска</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {(Object.keys(BOARD_THEMES) as BoardTheme[]).map((key) => {
-            const t = BOARD_THEMES[key]
-            const active = settings.boardTheme === key
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => set({ boardTheme: key })}
-                className={`rounded-xl border p-2 text-left transition ${active ? 'border-accent bg-surface-2' : 'border-line hover:bg-surface-2'}`}
-              >
-                <div className="grid aspect-square grid-cols-4 overflow-hidden rounded-md">
-                  {Array.from({ length: 16 }, (_, i) => (
-                    <div key={i} style={{ backgroundColor: (Math.floor(i / 4) + i) % 2 ? t.dark : t.light }} />
-                  ))}
-                </div>
-                <div className={`mt-1.5 text-sm font-medium ${active ? 'text-accent' : 'text-muted'}`}>{t.name}</div>
-              </button>
-            )
-          })}
-        </div>
-        <div className="mt-4 space-y-2">
+        <BoardAppearance boardTheme={settings.boardTheme} pieceSet={settings.pieceSet} onChange={set} />
+        <div className="mt-4 space-y-2 border-t border-line pt-4">
           <Toggle
             checked={settings.showNotation}
             onChange={(showNotation) => set({ showNotation })}

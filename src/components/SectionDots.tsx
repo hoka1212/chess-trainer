@@ -3,7 +3,7 @@ import { SITE_SECTIONS, homeSectionLink, sectionLanding } from '../lib/sectionNa
 
 export function SectionDots({ current, home, motion, onNavigate }: { current: number; home: boolean; motion: boolean; onNavigate: () => void }) {
   return (
-    <nav className="section-dots" aria-label="Быстрая навигация" data-interface-motion={motion}>
+    <nav className="section-dots" aria-label="Быстрая навигация" data-interface-motion={motion} data-home={home}>
       {SITE_SECTIONS.map(({ to, label }, index) => (
         <Link
           key={to}

@@ -3,6 +3,7 @@ import { boardFrom } from './openingStudio'
 import { endingStore } from './endgames'
 import type { Store } from './storage'
 import { ALL_STORES, BOARD_THEMES, botGameStore, botPrefsStore, coordStore, repertoireStore, settingsStore } from '../store'
+import { PIECE_SETS } from './settings'
 import { personalStore } from './personalPractice'
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -42,6 +43,7 @@ function validateSection(name: string, raw: unknown) {
   if (!record(raw)) return false
   if (name === settingsStore.key) {
     return (raw.boardTheme === undefined || (typeof raw.boardTheme === 'string' && Object.hasOwn(BOARD_THEMES, raw.boardTheme))) &&
+      (raw.pieceSet === undefined || (typeof raw.pieceSet === 'string' && Object.hasOwn(PIECE_SETS, raw.pieceSet))) &&
       ['showNotation', 'animations', 'sound', 'showComments'].every((key) => raw[key] === undefined || typeof raw[key] === 'boolean') &&
       (raw.opponentDelay === undefined || (typeof raw.opponentDelay === 'number' && raw.opponentDelay >= 0 && raw.opponentDelay <= 5000))
   }

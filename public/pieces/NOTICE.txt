@@ -1,0 +1,9 @@
+Chessboard — piece artwork
+
+Chessnut: Alexis Luengas. Apache License 2.0. See Apache-2.0.txt.
+Celtic, Fantasy, Spatial: Maurizio Monge. MIT License. See MIT.txt.
+
+The SVG files are redistributed without changes from the Lichess repository.
+https://github.com/lichess-org/lila/tree/2e4e29564e5afb05babf7b2259d9ce6cbdb25528/public/piece
+https://github.com/lichess-org/lila/blob/2e4e29564e5afb05babf7b2259d9ce6cbdb25528/COPYING.md
+https://github.com/maurimo/chess-art

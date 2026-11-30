@@ -4,6 +4,8 @@ import { Cuboid, RotateCcw } from 'lucide-react'
 import { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { LatheGeometry, OrthographicCamera, Shape, Vector2 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { BOARD_THEMES, settingsStore } from '../lib/settings'
+import { useStore } from '../lib/storage'
 
 type View = 'perspective' | 'top'
 const squares = Array.from({ length: 64 }, (_, i) => ({ row: Math.floor(i / 8), file: i % 8 }))
@@ -144,6 +146,8 @@ class BoardBoundary extends Component<{ children: ReactNode }, { failed: boolean
 export default function ReplayBoard3D({ board, orientation }: { board: Chess; orientation: 'white' | 'black' }) {
   const [view, setView] = useState<View>('perspective')
   const [revision, setRevision] = useState(0)
+  const { boardTheme } = useStore(settingsStore)
+  const palette = BOARD_THEMES[boardTheme]
   const fen = board.fen()
   const tiles = useMemo(() => {
     const grid = board.board()
@@ -157,10 +161,10 @@ export default function ReplayBoard3D({ board, orientation }: { board: Chess; or
       const highlight = last && (last.from === square || last.to === square)
       const inCheck = check && piece?.type === 'k' && piece.color === turn
       const dark = (row + file) % 2
-      const paint = inCheck ? (mate ? '#d35464' : '#c98a59') : highlight ? '#97a369' : dark ? '#9e7048' : '#efdbb5'
+      const paint = inCheck ? (mate ? '#d35464' : '#c98a59') : highlight ? '#97a369' : dark ? palette.dark : palette.light
       return { piece, square, row, file, paint }
     })
-  }, [board])
+  }, [board, palette])
 
   return (
     <section className="work-board replay-renderer" aria-label="Объёмная доска">
