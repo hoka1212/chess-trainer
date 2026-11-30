@@ -360,7 +360,7 @@
   .motion-cover-ink {
     background: linear-gradient(0deg, #151812fa 6%, #161b14f2 22%, #181a14ac 55%, #181a1420 78%, #15191396 100%);
   }
-  .motion-cover-cutout { inset: 82px 19px auto auto; width: 110px; height: min(26svh, 195px); object-position: center top; }
+  .motion-cover-cutout { inset: 81px auto auto clamp(14px, 6vw, 36px); width: 107px; height: min(25svh, 185px); object-position: left top; }
   .motion-cover[data-cover-subject='portrait-cutout'] .motion-cover-cutout {
     inset: 60px 8px auto auto;
     width: 74%;
