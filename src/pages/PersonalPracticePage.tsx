@@ -3,6 +3,7 @@ import { ArrowLeft, Bookmark, CalendarClock, Check, RotateCcw, ScanSearch } from
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
+import { MotionTitle } from '../components/MotionTitle'
 import { ConfirmButton } from '../components/ui'
 import { LESSONS } from '../data/academy'
 import { personalStore, schedulePersonal, type PersonalPosition } from '../lib/personalPractice'
@@ -24,7 +25,7 @@ export function PersonalPracticePage() {
       </Link>
       <header className="work-heading">
         <div>
-          <h1>Задачи из моих партий</h1>
+          <MotionTitle>Задачи из моих партий</MotionTitle>
           <p>Вернитесь к своим решениям и проверьте, изменился ли ваш выбор.</p>
         </div>
         <Link className="work-button outline" to="/review">

@@ -21,6 +21,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChessBoard, type BoardMove } from '../components/ChessBoard'
 import { EditorialBackdrop } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
 import { OpeningTactics } from '../components/OpeningTactics'
 import { RepertoireCoverage } from '../components/RepertoireCoverage'
 import { ConfirmButton } from '../components/ui'
@@ -264,7 +265,7 @@ function Studio({ course }: { course: Course }) {
             {course.side === 'white' ? 'За белых' : 'За чёрных'}
             {course.eco ? ' · ' + course.eco : ''}
           </p>
-          <h1>{course.name}</h1>
+          <MotionTitle>{course.name}</MotionTitle>
           <p>{course.summary}</p>
         </div>
         <button

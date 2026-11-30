@@ -23,7 +23,7 @@ export function StrategyPage() {
         <header className="work-heading">
           <div>
             <p className="work-kicker">{lesson.topic}</p>
-            <h1>{lesson.title}</h1>
+            <MotionTitle>{lesson.title}</MotionTitle>
             <p>{lesson.summary}</p>
           </div>
         </header>

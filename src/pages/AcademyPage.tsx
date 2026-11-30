@@ -138,7 +138,7 @@ function LessonSession({ lesson }: { lesson: Lesson }) {
             ? `Практика · задание ${index + 1} из ${lesson.drills.length}`
             : `${lesson.minutes} минут · объяснение и практика`}
         </span>
-        <h1 id="lesson-title">{lesson.title}</h1>
+        <MotionTitle id="lesson-title">{lesson.title}</MotionTitle>
         <p>{lesson.summary}</p>
       </div>
     </div>

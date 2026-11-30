@@ -162,7 +162,7 @@ function EndingBoard({ game, onSetup }: { game: EndingGame; onSetup: () => void 
       <div className="studio-heading">
         <div>
           <span className="eyebrow">Тренируем завершение партии</span>
-          <h1>{config.name}</h1>
+          <MotionTitle>{config.name}</MotionTitle>
           <p>{config.target}</p>
         </div>
       </div>

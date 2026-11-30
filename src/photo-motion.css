@@ -246,7 +246,7 @@
   .section-dots > a:hover .section-dot-label { opacity: 1; translate: none; }
 }
 
-.motion-title-word { display: inline-block; white-space: nowrap; }
+.motion-title-word { display: inline-block; max-width: 100%; }
 .motion-title-letter, .motion-title-letter > span { display: inline-block; }
 .motion-title-letter > span { pointer-events: none; }
 
