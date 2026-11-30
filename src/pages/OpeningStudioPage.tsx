@@ -100,20 +100,19 @@ function Studio({ course }: { course: Course }) {
   const saved = useStore(openingStudioStore)
   const seed = useMemo(() => courseStart(course), [course])
   const supplied = params.get('position')
-  const [timeline, setTimeline] = useState<string[]>(() => {
-    const initial = supplied === null ? undefined : supplied ? supplied.split(',').slice(0, 220) : []
+  const path = useMemo(() => {
+    if (!supplied) return []
+    const moves = supplied.split(',').slice(0, 220)
     try {
-      if (initial) {
-        boardFrom(initial)
-        return initial
-      }
+      boardFrom(moves)
+      return moves
     } catch {
-      /* obsolete or invalid link */
+      return []
     }
-    return []
-  })
-  const [ply, setPly] = useState(timeline.length)
-  const path = useMemo(() => timeline.slice(0, ply), [timeline, ply])
+  }, [supplied])
+  const [visited, setVisited] = useState(path)
+  const timeline = path.every((move, index) => visited[index] === move) ? visited : path
+  const ply = path.length
   const [games, setGames] = useState<ModelGame[]>([])
   const [databaseGame, setDatabaseGame] = useState<ModelGame>()
   const [continuations, setContinuations] = useState<Continuations>({})
@@ -121,7 +120,6 @@ function Studio({ course }: { course: Course }) {
   const [showNamed, setShowNamed] = useState(false)
   const [shareStatus, setShareStatus] = useState('')
   const [gameState, setGameState] = useState<'loading' | 'ready' | 'error'>(course.custom ? 'ready' : 'loading')
-  const [practiceSeed, setPracticeSeed] = useState<string[] | null>(supplied !== null ? timeline : null)
   const [oriented, setOriented] = useState(course.side)
   const [remote, setRemote] = useState(!course.custom)
   const rawTab = params.get('tab')
@@ -189,19 +187,15 @@ function Studio({ course }: { course: Course }) {
       { replace: true, preventScrollReset: true },
     )
   }
-  const chooseTab = (next: Tab) => {
-    if (next !== 'practice') setPracticeSeed(null)
-    setLocation(next, next === 'practice' ? practiceSeed ?? [] : path)
-  }
+  const chooseTab = (next: Tab) => { if (next !== tab) setLocation(next, path) }
   const go = (next: string[], target: Tab = tab) => {
-    setTimeline(next)
-    setPly(next.length)
+    setVisited(next)
     setShareStatus('')
     if (next.length) rememberOpening(course.id, next)
     setLocation(target, next)
   }
   const seek = (index: number) => {
-    setPly(index)
+    setVisited(timeline)
     setShareStatus('')
     const next = timeline.slice(0, index)
     if (next.length) rememberOpening(course.id, next)
@@ -219,10 +213,7 @@ function Studio({ course }: { course: Course }) {
     }
   }
   const openVariation = (next: string[]) => go(next, 'moves')
-  const trainVariation = (next: string[], repeat = false) => {
-    setPracticeSeed(next)
-    setLocation('practice', next, repeat)
-  }
+  const trainVariation = (next: string[], repeat = false) => setLocation('practice', next, repeat)
   const resumeCourse = () => {
     if (!recent) return
     try {
@@ -421,11 +412,11 @@ function Studio({ course }: { course: Course }) {
       )}
       {tab === 'practice' && (
         <OpeningPractice
-          key={(practiceSeed ?? []).join(',') + (params.get('repeat') ?? '')}
+          key={`${path.join(',')}/${params.get('repeat') ?? ''}`}
           course={course}
           graph={graph}
           named={catalog}
-          initial={practiceSeed ?? []}
+          initial={path}
           repeat={params.get('repeat') === '1'}
           onTrain={trainVariation}
         />
