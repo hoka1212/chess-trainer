@@ -5,10 +5,10 @@ import { ArrowLeftIcon, XIcon } from './icons'
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent text-accent-ink hover:bg-accent-strong shadow-[0_3px_0_#5d8a32] active:translate-y-px active:shadow-none',
-  secondary: 'bg-surface-3 text-fg hover:bg-[#403c38]',
-  ghost: 'text-muted hover:bg-surface-2 hover:text-fg',
-  danger: 'bg-danger/15 text-danger hover:bg-danger/25',
+  primary: 'border-transparent bg-accent text-accent-ink hover:bg-accent-strong',
+  secondary: 'border-line bg-surface text-accent hover:border-accent/50 hover:bg-surface-2',
+  ghost: 'border-transparent text-muted hover:bg-surface-2 hover:text-fg',
+  danger: 'border-transparent bg-danger/15 text-danger hover:bg-danger/25',
 }
 
 export function Button({
@@ -21,7 +21,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center rounded-lg font-semibold transition disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-[var(--control-radius)] border font-semibold transition disabled:pointer-events-none disabled:opacity-40 ${VARIANTS[variant]} ${sizes[size]} ${className}`}
       {...rest}
     />
   )
@@ -85,14 +85,14 @@ export function ButtonLink({
 }) {
   const sizes = { sm: 'h-8 px-3 text-sm gap-1.5', md: 'h-10 px-4 text-[15px] gap-2', lg: 'h-12 px-6 text-base gap-2' }
   return (
-    <Link to={to} className={`inline-flex items-center justify-center rounded-lg font-semibold transition ${VARIANTS[variant]} ${sizes[size]} ${className}`}>
+    <Link to={to} className={`inline-flex items-center justify-center rounded-[var(--control-radius)] border font-semibold transition ${VARIANTS[variant]} ${sizes[size]} ${className}`}>
       {children}
     </Link>
   )
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-line bg-surface p-4 sm:p-5 ${className}`}>{children}</div>
+  return <div className={`rounded-[var(--panel-radius)] border border-line bg-surface p-4 shadow-[var(--panel-shadow)] sm:p-5 ${className}`}>{children}</div>
 }
 
 export function PageHeader({ title, subtitle, back, actions }: { title: ReactNode; subtitle?: ReactNode; back?: string; actions?: ReactNode }) {

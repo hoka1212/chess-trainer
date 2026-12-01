@@ -45,7 +45,7 @@ export function CoverMotion({ children, motion }: { children: ReactNode; motion:
       <CoverCutout className="motion-cover-cutout" cutout="king-cutout" eager />
       {children}
       <Link to={homeSectionLink('/learn')} className="motion-cover-scroll">
-        <ArrowDown size={17} aria-hidden="true" /> Листать вниз
+        <span className="cover-scroll-icon" aria-hidden="true"><ArrowDown size={16} /></span> Листать вниз
       </Link>
     </section>
   )

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { DownloadIcon, TrashIcon, UploadIcon } from '../components/icons'
 import { BoardAppearance } from '../components/BoardAppearance'
-import { EditorialBackdrop } from '../components/EditorialPhoto'
-import { Button, Card, ConfirmButton, PageHeader, Segmented, Toggle } from '../components/ui'
+import { EditorialBand } from '../components/EditorialPhoto'
+import { MotionTitle } from '../components/MotionTitle'
+import { Button, Card, ConfirmButton, Segmented, Toggle } from '../components/ui'
 import { useStore } from '../lib/storage'
 import { EMPTY_LEARNING, learningStore } from '../lib/learning'
 import { endingStore } from '../lib/endgames'
@@ -109,11 +110,12 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="chess-photo-banner chess-photo-banner--compact chess-setup-photo">
-        <EditorialBackdrop photo="board-overhead" />
-        <PageHeader title="Настройки" />
-      </div>
+    <div className="settings-page mx-auto max-w-5xl">
+      <EditorialBand stage photo="board-overhead" className="section-stage--compact" titleId="settings-title">
+        <div className="editorial-band-copy">
+          <MotionTitle id="settings-title">Настройки</MotionTitle>
+        </div>
+      </EditorialBand>
 
       <Card>
         <BoardAppearance boardTheme={settings.boardTheme} pieceSet={settings.pieceSet} onChange={set} />

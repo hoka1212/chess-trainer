@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Flag, GitBranch, ScanSearch, Shield, Swords, Target } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, BookOpen, Flag, GitBranch, ScanSearch, Shield, Swords, Target } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CoverMotion } from '../components/CoverMotion'
@@ -71,17 +71,19 @@ export function DashboardPage() {
           <p className="editorial-cover-lead">
             Понимайте, зачем нужен каждый ход. Изучайте дебюты, решайте позиции на доске и разбирайте свои партии.
           </p>
-          <div className="work-toolbar">
+          <div className="work-toolbar editorial-cover-actions">
             <Link className="work-button" to={next ? `/learn/${next.id}` : '/practice'}>
-              {!next ? 'Практика по всем темам' : data.diagnostic?.focus ? `К уроку «${next.title}»` : completed ? 'Продолжить обучение' : 'Начать обучение'} <ArrowRight size={18} />
+              {!next ? 'Практика по всем темам' : data.diagnostic?.focus ? `К уроку «${next.title}»` : completed ? 'Продолжить обучение' : 'Начать обучение'} <ArrowRight size={18} aria-hidden="true" />
             </Link>
-            <Link className="work-link editorial-cover-link" to={homeSectionLink('/openings')}>
+            <Link className="work-button outline" to={homeSectionLink('/openings')}>
               Смотреть дебюты
             </Link>
           </div>
           {recent && last && last.moves.length > 0 && (
-            <Link className="editorial-cover-resume work-link" to={`/openings/${recent.id}?position=${encodeURIComponent(last.moves.join(','))}`}>
-              <GitBranch size={17} aria-hidden="true" /> Продолжить дебют · {recent.name}
+            <Link className="editorial-cover-resume" to={`/openings/${recent.id}?position=${encodeURIComponent(last.moves.join(','))}`}>
+              <GitBranch size={17} aria-hidden="true" />
+              <span><span>Продолжить дебют</span><strong>{recent.name}</strong></span>
+              <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
           )}
         </div>

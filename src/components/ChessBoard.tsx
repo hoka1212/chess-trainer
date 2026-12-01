@@ -223,7 +223,7 @@ export function ChessBoard({
           boardStyle: {
             borderRadius: 3,
             overflow: 'hidden',
-            boxShadow: '0 0 0 1px #5d3e2b, 0 3px 0 1px #634530, 0 6px 12px rgba(64, 42, 25, 0.15)',
+            boxShadow: '0 0 0 1px #4e5143, 0 3px 0 1px #3d4739, 0 8px 18px #172b2130',
           },
           dropSquareStyle: { boxShadow: 'inset 0 0 0 4px rgba(255,255,255,0.6)' },
         }}

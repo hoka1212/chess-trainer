@@ -53,49 +53,51 @@ export function OpeningsPage() {
           </Link>
         </div>
       </EditorialBand>
-      <nav aria-label="Фильтры дебютов" className="work-tabs library-tabs opening-editorial-tabs">
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            aria-pressed={tab === key}
-            onClick={() => {
-              setParams(key ? { side: key } : {}, { replace: true })
-              setLimit(12)
-            }}
-          >
-            {key === 'saved' && <Bookmark size={17} />}
-            {label}
-          </button>
-        ))}
-      </nav>
-      <div className="library-filters">
-        <label className="library-search">
-          <Search size={19} />
-          <input
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
-              setLimit(12)
-            }}
-            aria-label="Найти дебют"
-            placeholder="Название дебюта или код ECO"
-          />
-        </label>
-        <label className="library-kind">
-          <span>Тип</span>
-          <select
-            value={kind}
-            onChange={(event) => {
-              setKind(event.target.value as typeof kind)
-              setLimit(12)
-            }}
-          >
-            <option value="">Все типы</option>
-            <option value="opening">Дебюты</option>
-            <option value="gambit">Гамбиты</option>
-            <option value="traps">Ловушки</option>
-          </select>
-        </label>
+      <div className="library-controls">
+        <nav aria-label="Фильтры дебютов" className="work-tabs library-tabs opening-editorial-tabs">
+          {TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              aria-pressed={tab === key}
+              onClick={() => {
+                setParams(key ? { side: key } : {}, { replace: true })
+                setLimit(12)
+              }}
+            >
+              {key === 'saved' && <Bookmark size={17} aria-hidden="true" />}
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="library-filters">
+          <label className="library-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setLimit(12)
+              }}
+              aria-label="Найти дебют"
+              placeholder="Название дебюта или код ECO"
+            />
+          </label>
+          <label className="library-kind">
+            <span>Тип</span>
+            <select
+              value={kind}
+              onChange={(event) => {
+                setKind(event.target.value as typeof kind)
+                setLimit(12)
+              }}
+            >
+              <option value="">Все типы</option>
+              <option value="opening">Дебюты</option>
+              <option value="gambit">Гамбиты</option>
+              <option value="traps">Ловушки</option>
+            </select>
+          </label>
+        </div>
       </div>
       {!!starters.length && (
         <section className="library-editorial-section" aria-labelledby="opening-starters-title">

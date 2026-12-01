@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { ArrowUpRight } from 'lucide-react'
 import { AcademyIcon } from '../components/AcademyIcons'
 import { EditorialBand } from '../components/EditorialPhoto'
 import { MotionTitle } from '../components/MotionTitle'
@@ -42,7 +43,7 @@ export function ToolsPage() {
             </span>
             <h2>{tool.title}</h2>
             <p>{tool.text}</p>
-            <span className="daily-link">Открыть</span>
+            <span className="daily-link">Открыть <ArrowUpRight size={15} aria-hidden="true" /></span>
           </Link>
         ))}
       </div>

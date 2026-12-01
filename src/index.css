@@ -2,17 +2,17 @@
 
 /* Палитра и типографика тренажёра */
 @theme {
-  --color-bg: #f6f0e6;
-  --color-surface: #fcf7ee;
-  --color-surface-2: #eee5d5;
-  --color-surface-3: #e6dac7;
-  --color-line: #d8cbb6;
-  --color-fg: #27251e;
-  --color-muted: #5f594b;
-  --color-faint: #6e6455;
-  --color-accent: #21452f;
-  --color-accent-strong: #2b573b;
-  --color-accent-ink: #fff9ed;
+  --color-bg: #f1ede2;
+  --color-surface: #fbf8f0;
+  --color-surface-2: #eae5d7;
+  --color-surface-3: #e2dbc9;
+  --color-line: #d6cebb;
+  --color-fg: #222820;
+  --color-muted: #56584c;
+  --color-faint: #666658;
+  --color-accent: #214533;
+  --color-accent-strong: #2a5640;
+  --color-accent-ink: #fcf6e8;
   --color-danger: #a0342c;
   --color-warn: #79512b;
   --color-info: #3a5464;
@@ -391,7 +391,7 @@ summary {
   justify-content: center;
   min-height: 46px;
   padding: 12px 20px;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   background: var(--green);
   border: 1px solid transparent;
   color: var(--cream);
@@ -410,8 +410,8 @@ summary {
   transform: translateY(-1px);
 }
 .studio-button.secondary {
-  background: var(--color-surface-2);
-  color: var(--study-muted);
+  background: var(--study-card);
+  color: var(--study-accent);
   border-color: var(--rule);
 }
 .studio-button.secondary:hover:not(:disabled) {
@@ -619,19 +619,21 @@ summary {
   gap: 17px;
 }
 .daily-card {
-  display: block;
-  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(18px, 2.4vw, 29px);
   border: 1px solid var(--rule);
-  border-radius: 15px;
+  border-radius: var(--panel-radius);
   background: var(--study-card);
+  box-shadow: var(--panel-shadow);
   transition:
     border-color 0.2s,
-    transform 0.2s;
-  position: relative;
+    background-color 0.2s;
 }
 .daily-card:hover {
-  border-color: var(--rule-strong);
-  transform: translateY(-3px);
+  border-color: #9caa93;
+  background: #f5f4e9;
 }
 .daily-icon {
   display: inline-flex;
@@ -639,10 +641,10 @@ summary {
   justify-content: center;
   width: 43px;
   height: 43px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 12px;
-  color: var(--study-muted);
-  background: var(--color-surface-2);
+  border: 1px solid #d5dac8;
+  border-radius: var(--control-radius);
+  color: var(--study-accent);
+  background: var(--study-selection);
 }
 .daily-icon.violet {
   color: #62445f;
@@ -672,12 +674,14 @@ summary {
   font-size: 14px;
   line-height: 1.75;
   color: var(--study-muted);
-  min-height: 49px;
+  padding-block-end: 18px;
 }
 .daily-link {
-  display: inline-block;
-  margin-top: 21px;
-  color: var(--study-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  color: var(--study-accent);
   font-size: 13px;
   font-weight: 600;
 }
@@ -970,7 +974,8 @@ summary {
   padding: 30px;
   border: 1px solid var(--rule);
   background: var(--study-card);
-  border-radius: 17px;
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
 }
 .theory-card > p {
   font-size: 17px;
@@ -1063,8 +1068,9 @@ summary {
   min-width: 0;
   padding: 20px;
   border: 1px solid var(--rule);
-  border-radius: 17px;
+  border-radius: var(--panel-radius);
   background: var(--study-card);
+  box-shadow: var(--panel-shadow);
 }
 .exercise-board-panel .board-frame {
   width: 100%;
@@ -1335,13 +1341,19 @@ summary {
   width: 100%;
   min-height: 170px;
   padding: 17px;
-  background: var(--study-card);
-  border: 1px solid var(--rule-strong);
-  border-radius: 11px;
+  background: #f5f2e8;
+  border: 1px solid var(--rule);
+  border-radius: var(--control-radius);
   font-size: 15px;
   line-height: 1.7;
   margin-top: 13px;
   resize: vertical;
+}
+.pgn-input:focus,
+.journal-input:focus {
+  border-color: var(--study-accent);
+  outline: 2px solid #65816b65;
+  outline-offset: 2px;
 }
 .pgn-input {
   font-family: var(--font-mono);
